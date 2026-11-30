@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\caption{Convergencia de malla medida sobre voltajes (ref: 128x128). Tiempos reales, incluida la malla de referencia.}
+\label{tab:desempeno_malla}
+\begin{tabular}{lcccccccccccc}
+\hline
+Malla & Celdas & DOFs CG(1) & max|F-F^T| & err(b) vs 128 & t_setup [s] & t_forward [s] & t_jacobiano [s] & t_total [s] & |E0| & |E1| & |E2| & |E3| \\
+\hline
+16 x 16 & 512 & 289 & 3.33e-16 & 5.167e-02 & 0.0171 & 0.0254 & 0.0259 & 0.0684 & 0.2500 & 0.2500 & 0.2500 & 0.2500 \\
+32 x 32 & 2048 & 1089 & 4.44e-16 & 2.726e-02 & 0.0223 & 0.0266 & 0.0186 & 0.0675 & 0.3750 & 0.3750 & 0.3750 & 0.3750 \\
+64 x 64 & 8192 & 4225 & 7.77e-16 & 8.638e-03 & 0.0696 & 0.1110 & 0.0483 & 0.2290 & 0.3750 & 0.3750 & 0.3750 & 0.3750 \\
+128 x 128 & 32768 & 16641 & 3.33e-16 & 0.000e+00 & 0.2604 & 0.4497 & 0.1189 & 0.8290 & 0.3750 & 0.3750 & 0.3750 & 0.3750 \\
+\hline
+\end{tabular}
+\end{table}

@@ -1,0 +1,34 @@
+\begin{table}[htbp]
+\centering
+\caption{Resultados de la verificación automatizada mediante pytest.}
+\label{tab:pruebas_unitarias}
+\begin{tabular}{lccc}
+\hline
+Archivo de prueba & Caso de prueba & Criterio / Tolerancia & Estado \\
+\hline
+tests/test\_ex1\_iterative.py & test\_ex1\_converges\_and\_preserves\_bibliographic\_data & Datos intactos, razón válida & PASSED \\
+tests/test\_ex1\_iterative.py & test\_ex1\_residual\_decreases & final\_res\_rel <= inicial & PASSED \\
+tests/test\_ex1\_iterative.py & test\_ex1\_history\_matches\_final & rtol = 1e-10 & PASSED \\
+tests/test\_ex1\_iterative.py & test\_ex1\_no\_overwrites\_official\_outputs & plots/ y raw/ sin cambios & PASSED \\
+tests/test\_forward.py & test\_ntd\_matrix\_symmetric\_for\_homogeneous\_sigma & atol = 1e-8 & PASSED \\
+tests/test\_forward.py & test\_electrode\_areas\_consistency & rtol = 1e-5 (np.allclose) & PASSED \\
+tests/test\_geometry.py & test\_all\_cells\_marked[8] & Verificación estándar & PASSED \\
+tests/test\_geometry.py & test\_all\_cells\_marked[16] & Verificación estándar & PASSED \\
+tests/test\_geometry.py & test\_all\_cells\_marked[33] & Verificación estándar & PASSED \\
+tests/test\_geometry.py & test\_quadrant\_markers\_correct\_position & Midpoint coherente con marcador & PASSED \\
+tests/test\_geometry.py & test\_reconstruct\_quadrants\_values\_physical & atol = 1e-12 (eval midpoint) & PASSED \\
+tests/test\_geometry.py & test\_reconstruct\_quadrants\_rejects\_unmarked & RuntimeError esperado & PASSED \\
+tests/test\_geometry.py & test\_ordering\_roundtrip & Permutación invertible & PASSED \\
+tests/test\_geometry.py & test\_grid\_for\_imshow\_orientation & Filas inferior/superior coherentes & PASSED \\
+tests/test\_inversion.py & test\_extract\_symmetrize\_flag & Igualdad exacta & PASSED \\
+tests/test\_inversion.py & test\_least\_squares\_recovers\_noiseless & atol = 1e-10 & PASSED \\
+tests/test\_inversion.py & test\_svd\_returns\_correct\_shapes & Dimensiones exactas & PASSED \\
+tests/test\_inversion.py & test\_backtracking\_exhausted\_does\_not\_increase\_residual & termination\_reason exacto & PASSED \\
+tests/test\_reciprocity.py & test\_reciprocity\_holds\_for\_inhomogeneous\_sigma & atol = 1e-6 & PASSED \\
+tests/test\_sensitivity.py & test\_jacobian\_fd\_matches\_adjoint[False] & Verificación estándar & PASSED \\
+tests/test\_sensitivity.py & test\_jacobian\_fd\_matches\_adjoint[True] & Verificación estándar & PASSED \\
+tests/test\_sensitivity.py & test\_jacobian\_detects\_global\_sign\_flip & rel\_err\_flip > 1 & PASSED \\
+Resumen suite & Total: 22 pruebas & Tiempo total: 3.71 s & OK \\
+\hline
+\end{tabular}
+\end{table}

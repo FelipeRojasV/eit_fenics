@@ -1,0 +1,2824 @@
+REPORTE DE CARPETA: C:/Users/pipe_/Downloads/nueva2
+================================================================================
+
+[CARPETA] nueva2/ (Ruta: .)
+    ├── [Subcarpeta] .pytest_cache/
+    ├── [Subcarpeta] analysis/
+    ├── [Subcarpeta] eit_lib/
+    ├── [Subcarpeta] exercises/
+    ├── [Subcarpeta] plots/
+    ├── [Subcarpeta] results/
+    ├── [Subcarpeta] tests/
+    └── [Archivo] .gitignore
+    └── [Archivo] README.md
+    └── [Archivo] pyproject.toml
+    └── [Archivo] requeriments.txt
+    └── [Archivo] resumen_proyecto.txt
+    └── [Archivo] run_all.py
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: README.md
+--------------------------------------------------------------------------------
+# EIT FEniCS Legacy Suite
+
+Biblioteca modular en Python sobre FEniCS Legacy (dolfin 2019.1.0) para la
+resolución y el análisis numérico de problemas directos e inversos en
+Tomografía de Impedancia Eléctrica (EIT). El desarrollo sigue el marco
+matemático de Ammari, Seo y Woo en *Mathematical Modeling in Biomedical
+Imaging I*, y cubre los ejercicios 1 a 4 del capítulo: problema directo e
+inverso en un sistema de cuatro electrodos, verificación de la relación de
+reciprocidad, reconstrucción por mínimos cuadrados no lineales y
+reconstrucción linealizada mediante descomposición en valores singulares.
+
+El caso de conductividad compleja (Two-Channel EIT, Example 1.5 del texto)
+no forma parte de esta versión. Se trata de un problema de naturaleza
+espectroscópica que se aparta del objetivo central de reconstrucción de la
+conductividad en el dominio.
+
+La suite requiere FEniCS Legacy y no incluye modo fallback. Si FEniCS no
+está disponible, cualquier importación de `eit_lib` lanza `ImportError`.
+
+## Instalación
+
+    conda create -n fenics -c conda-forge fenics=2019.1.0 matplotlib scipy numpy pytest
+    conda activate fenics
+    pip install -e .
+
+## Estructura
+
+    eit_fenics_suite/
+    ├── eit_lib/                  Núcleo de la biblioteca
+    ├── exercises/                Ejercicios 1 a 4
+    ├── analysis/                 Módulo de tablas y figuras
+    ├── tests/                    Pruebas con pytest
+    ├── results/                  Tablas .csv, .md y .tex (+ raw/)
+    ├── plots/                    Figuras .png a 300 dpi
+    ├── run_all.py
+    ├── pyproject.toml
+    └── README.md
+
+## Uso
+
+    python run_all.py
+    python analysis/benchmark_analysis.py --only table1
+    python analysis/benchmark_analysis.py --only table3
+    python analysis/benchmark_analysis.py --only gn
+
+Secciones: `table1`, `table2`, `table3`, `gn`, `tsvd`, `all`.
+
+## Salidas
+
+Tablas en `results/` (`.csv`, `.md`, `.tex`):
+
+- `tabla1_resumen_verificacion`: residuo, reciprocidad, error GN y cond(A) para Ex1–Ex4.
+- `tabla2_pruebas_unitarias`: matriz de tests vía API de pytest.
+- `tabla3_desempeno_malla`: DOFs, reciprocidad y tiempos para mallas 16, 32, 64 y 128.
+
+Figuras en `plots/` (300 dpi):
+
+- `analysis_mesh_convergence.png`
+- `analysis_gn_regularization_noise.png`
+- `analysis_tsvd_truncation.png`
+
+Los ejercicios guardan sus crudos en `results/raw/exK.npz`; el análisis los lee.
+Si faltan, ejecuta el ejercicio correspondiente antes de construir la tabla.
+
+## Pruebas
+
+    pytest -v
+
+Se omiten automáticamente si FEniCS no está disponible.
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: requeriments.txt
+--------------------------------------------------------------------------------
+# FEniCS Legacy (dolfin 2019.1.0) NO es instalable vía pip.
+# Instalar con conda:
+#   conda create -n fenics -c conda-forge fenics=2019.1.0 matplotlib scipy numpy pytest
+#   conda activate fenics
+#   pip install -e .
+numpy>=1.20.0
+scipy>=1.7.0
+matplotlib>=3.4.0
+pytest>=7.0.0
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: resumen_proyecto.txt
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: run_all.py
+--------------------------------------------------------------------------------
+"""
+Ejecuta exercises/*.py y analysis/*.py en orden alfabético.
+"""
+
+import glob
+import os
+import subprocess
+import sys
+
+try:
+    import fenics  # noqa: F401
+except ImportError:
+    sys.stderr.write(
+        "\n[ERROR] FEniCS Legacy (dolfin) no disponible. "
+        "Instala con conda (fenics=2019.1.0).\n"
+    )
+    sys.exit(1)
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def discover(folder):
+    return sorted(glob.glob(os.path.join(ROOT, folder, "*.py")))
+
+
+def main():
+    os.chdir(ROOT)
+    os.makedirs("plots", exist_ok=True)
+    os.makedirs("results", exist_ok=True)
+    os.makedirs(os.path.join("results", "raw"), exist_ok=True)
+
+    scripts = discover("exercises") + discover("analysis")
+
+    print("\n" + "=" * 70)
+    print(" SUITE EIT — FENICS LEGACY")
+    print("=" * 70)
+
+    ok = 0
+    for path in scripts:
+        rel = os.path.relpath(path, ROOT)
+        print(f"\n>>> {rel}")
+        ret = subprocess.run([sys.executable, path], cwd=ROOT)
+        if ret.returncode == 0:
+            ok += 1
+        else:
+            print(f"[ERROR] Falló: {rel}")
+
+    print("\n" + "=" * 70)
+    print(f" FINALIZADO: {ok}/{len(scripts)} OK")
+    print("=" * 70 + "\n")
+
+
+if __name__ == "__main__":
+    main()
+
+    [CARPETA] .pytest_cache/ (Ruta: .pytest_cache)
+        ├── [Subcarpeta] v/
+        └── [Archivo] .gitignore
+        └── [Archivo] CACHEDIR.TAG
+        └── [Archivo] README.md
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: .pytest_cache\README.md
+--------------------------------------------------------------------------------
+# pytest cache directory #
+
+This directory contains data from the pytest's cache plugin,
+which provides the `--lf` and `--ff` options, as well as the `cache` fixture.
+
+**Do not** commit this to version control.
+
+See [the docs](https://docs.pytest.org/en/stable/how-to/cache.html) for more information.
+
+        [CARPETA] v/ (Ruta: .pytest_cache\v)
+            ├── [Subcarpeta] cache/
+
+            [CARPETA] cache/ (Ruta: .pytest_cache\v\cache)
+                └── [Archivo] lastfailed
+                └── [Archivo] nodeids
+
+    [CARPETA] analysis/ (Ruta: analysis)
+        └── [Archivo] benchmark_analysis.py
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: analysis\benchmark_analysis.py
+--------------------------------------------------------------------------------
+"""
+Análisis computacional y generación de tablas/figuras (Ex1–Ex4).
+
+Lee results/raw/*.npz. Si falta un crudo, ejecuta el ejercicio correspondiente.
+
+Granularidad: --only table1 | table2 | table3 | gn | tsvd | all
+"""
+
+import argparse
+import csv
+import os
+import sys
+import time
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from eit_lib import (
+    EITGeometry, EITForwardSolver, EITSensitivity,
+    extract_measurement_vector, reconstruct_quadrants,
+    solve_least_squares, solve_svd_linearized,
+)
+from eit_lib.constants import PAIRS_INDEP
+from eit_lib.results_io import load_raw, raw_exists
+
+try:
+    from fenics import set_log_level
+    set_log_level(40)  # 40 = ERROR
+except Exception:
+    pass
+
+PLOTS_DIR = os.path.join(ROOT_DIR, "plots")
+RESULTS_DIR = os.path.join(ROOT_DIR, "results")
+
+PAIRS = PAIRS_INDEP  # alias local
+
+
+# ---------------------------------------------------------------------------
+# Utilidades
+# ---------------------------------------------------------------------------
+
+def save_table(name, headers, rows, caption="", label=""):
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+
+    csv_path = os.path.join(RESULTS_DIR, f"{name}.csv")
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(headers)
+        w.writerows(rows)
+
+    md_path = os.path.join(RESULTS_DIR, f"{name}.md")
+    with open(md_path, "w", encoding="utf-8") as f:
+        if caption:
+            f.write(f"### {caption}\n\n")
+        f.write("| " + " | ".join(headers) + " |\n")
+        f.write("| " + " | ".join(["---"] * len(headers)) + " |\n")
+        for row in rows:
+            f.write("| " + " | ".join(str(c) for c in row) + " |\n")
+
+    tex_path = os.path.join(RESULTS_DIR, f"{name}.tex")
+    col_spec = "l" + "c" * (len(headers) - 1)
+    with open(tex_path, "w", encoding="utf-8") as f:
+        f.write("\\begin{table}[htbp]\n\\centering\n")
+        if caption:
+            f.write(f"\\caption{{{caption}}}\n")
+        if label:
+            f.write(f"\\label{{{label}}}\n")
+        f.write(f"\\begin{{tabular}}{{{col_spec}}}\n\\hline\n")
+        f.write(" & ".join(headers) + " \\\\\n\\hline\n")
+        for row in rows:
+            esc = [str(c).replace("_", "\\_").replace("%", "\\%") for c in row]
+            f.write(" & ".join(esc) + " \\\\\n")
+        f.write("\\hline\n\\end{tabular}\n\\end{table}\n")
+
+    print(f"[Tabla] {os.path.relpath(md_path, ROOT_DIR)}")
+
+
+def add_relative_noise(vec, rel_level, rng):
+    if rel_level <= 0.0:
+        return vec.copy()
+    noise = rng.standard_normal(len(vec))
+    noise /= np.linalg.norm(noise)
+    return vec + rel_level * np.linalg.norm(vec) * noise
+
+
+def ensure_raw(name, runner_module, runner_func):
+    if not raw_exists(name):
+        print(f"[Crudo] {name}.npz ausente. Ejecutando {runner_module.__name__}...")
+        runner_func()
+    data = load_raw(name)
+    if data is None:
+        raise RuntimeError(f"No se pudo generar/leer results/raw/{name}.npz")
+    return data
+
+
+def load_ex1():
+    from exercises.ex1_forward_inverse_1_1 import run_exercise_1
+    return ensure_raw("ex1", sys.modules[run_exercise_1.__module__], run_exercise_1)
+
+
+def load_ex2():
+    from exercises.ex2_reciprocity import run_exercise_2
+    return ensure_raw("ex2", sys.modules[run_exercise_2.__module__], run_exercise_2)
+
+
+def load_ex3():
+    from exercises.ex3_least_squares import run_exercise_3
+    return ensure_raw("ex3", sys.modules[run_exercise_3.__module__], run_exercise_3)
+
+
+def load_ex4():
+    from exercises.ex4_linearized_svd import run_exercise_4
+    return ensure_raw("ex4", sys.modules[run_exercise_4.__module__], run_exercise_4)
+
+
+# ---------------------------------------------------------------------------
+# Tabla 1: resumen de verificación Ex1–Ex4
+# ---------------------------------------------------------------------------
+
+def generate_table1_verification_summary():
+    print("\n>>> Tabla 1: verificación Ex1–Ex4")
+    rows = []
+
+    d1 = load_ex1()
+    rows.append([
+        "Ex 1: GN iterativo (Problema 1.1)",
+        f"Malla 32x32, alpha={float(d1['alpha']):.0e}, máx_iter={int(d1['max_iter'])}",
+        "err(6 sim.) / err(9 orig.)",
+        f"{float(d1['err_6_fin'])*100:.3f}% / {float(d1['err_9_fin'])*100:.3f}%",
+        f"σ_bib={np.round(d1['sigma_final_bib'], 3).tolist()}, "
+        f"iter={int(d1['n_iter'])}, razón={str(d1['termination_reason'])}",
+    ])
+
+    d2 = load_ex2()
+    max_asym = float(np.max(np.abs(d2["F"] - d2["F"].T)))
+    frob_asym = float(np.linalg.norm(d2["F"] - d2["F"].T, ord="fro"))
+    rows.append([
+        "Ex 2: Reciprocidad", "Malla 36x36, sigma gaussiana",
+        "max|F-F^T| / ||F-F^T||_F", f"{max_asym:.2e} / {frob_asym:.2e}",
+        f"Simetría verificada (N_indep={int(d2['n_indep'])})",
+    ])
+
+    d3 = load_ex3()
+    rel_err3 = np.linalg.norm(d3["sigma_recon"] - d3["sigma_true"]) / np.linalg.norm(d3["sigma_true"])
+    rows.append([
+        "Ex 3: Gauss-Newton sintético",
+        "Malla 32x32, alpha=1e-4, ruido=0.005",
+        "Error relativo σ (posible inverse crime)",
+        f"{rel_err3 * 100:.2f}%",
+        f"{len(d3['history_res'])} iteraciones",
+    ])
+
+    d4 = load_ex4()
+    rel_err4 = np.linalg.norm(d4["delta_recon"] - d4["delta_true"]) / np.linalg.norm(d4["delta_true"])
+    rows.append([
+        "Ex 4: TSVD", "Malla 32x32, r=4, ruido=0.002",
+        "cond(A) / Error relativo Δσ",
+        f"{float(d4['cond_A']):.2f} / {rel_err4 * 100:.2f}%",
+        f"s_1={d4['S'][0]:.3e}, s_4={d4['S'][-1]:.3e}",
+    ])
+
+    save_table(
+        "tabla1_resumen_verificacion",
+        ["Experimento", "Configuración", "Métrica clave", "Valor obtenido", "Observación"],
+        rows,
+        caption="Resumen de verificación numérica (Ejercicios 1 a 4).",
+        label="tab:resumen_verificacion",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tabla 2: matriz de tests vía pytest
+# ---------------------------------------------------------------------------
+
+class _ResultCollector:
+    def __init__(self):
+        self.results = []
+        self.start = None
+        self.elapsed = 0.0
+
+    def pytest_runtest_logreport(self, report):
+        if report.when == "call":
+            self.results.append((report.nodeid, report.outcome))
+        elif report.when == "setup" and report.outcome == "skipped":
+            self.results.append((report.nodeid, "skipped"))
+
+    def pytest_sessionstart(self, session):
+        self.start = time.perf_counter()
+
+    def pytest_sessionfinish(self, session, exitstatus):
+        if self.start is not None:
+            self.elapsed = time.perf_counter() - self.start
+
+
+def generate_table2_pytest_matrix():
+    print("\n>>> Tabla 2: matriz de tests")
+    import pytest
+
+    tolerances = {
+        "test_ntd_matrix_symmetric_for_homogeneous_sigma": "atol = 1e-8",
+        "test_electrode_areas_consistency": "rtol = 1e-5 (np.allclose)",
+        "test_extract_symmetrize_flag": "Igualdad exacta",
+        "test_least_squares_recovers_noiseless": "atol = 1e-10",
+        "test_svd_returns_correct_shapes": "Dimensiones exactas",
+        "test_reciprocity_holds_for_inhomogeneous_sigma": "atol = 1e-6",
+        "test_jacobian_fd_matches_adjoint": "rel_err < 1e-3",
+        "test_jacobian_detects_global_sign_flip": "rel_err_flip > 1",
+        "test_backtracking_exhausted_does_not_increase_residual": "termination_reason exacto",
+        "test_all_cells_marked": "Sin celdas con marcador 0",
+        "test_quadrant_markers_correct_position": "Midpoint coherente con marcador",
+        "test_reconstruct_quadrants_values_physical": "atol = 1e-12 (eval midpoint)",
+        "test_reconstruct_quadrants_rejects_unmarked": "RuntimeError esperado",
+        "test_ordering_roundtrip": "Permutación invertible",
+        "test_grid_for_imshow_orientation": "Filas inferior/superior coherentes",
+        "test_ex1_converges_and_preserves_bibliographic_data": "Datos intactos, razón válida",
+        "test_ex1_residual_decreases": "final_res_rel <= inicial",
+        "test_ex1_history_matches_final": "rtol = 1e-10",
+        "test_ex1_no_overwrites_official_outputs": "plots/ y raw/ sin cambios",
+    }
+
+    collector = _ResultCollector()
+    tests_dir = os.path.join(ROOT_DIR, "tests")
+    exit_code = pytest.main(
+        ["-q", "--tb=no", "-p", "no:cacheprovider", tests_dir],
+        plugins=[collector],
+    )
+
+    rows = []
+    for nodeid, outcome in collector.results:
+        module_file, _, test_name = nodeid.partition("::")
+        tol = tolerances.get(test_name, "Verificación estándar")
+        rows.append([module_file, test_name, tol, outcome.upper()])
+
+    if not rows:
+        rows.append(["tests/", "Sin resultados", "-", f"exit {exit_code}"])
+
+    rows.append([
+        "Resumen suite", f"Total: {len(rows)} pruebas",
+        f"Tiempo total: {collector.elapsed:.2f} s",
+        "OK" if exit_code == 0 else f"CODE {int(exit_code)}",
+    ])
+
+    save_table(
+        "tabla2_pruebas_unitarias",
+        ["Archivo de prueba", "Caso de prueba", "Criterio / Tolerancia", "Estado"],
+        rows,
+        caption="Resultados de la verificación automatizada mediante pytest.",
+        label="tab:pruebas_unitarias",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tabla 3 + Figura: convergencia de malla
+# ---------------------------------------------------------------------------
+
+def run_mesh_convergence_study():
+    from fenics import FunctionSpace, Expression, interpolate
+    import time as _t
+
+    print("\n>>> Tabla 3 + Gráficos: convergencia de malla")
+    resolutions = [16, 32, 64, 128]
+    ref_n = 128
+
+    sigma_expr = Expression(
+        "1.0 + 0.9 * exp(-4.0*(pow(x[0]-0.2, 2) + pow(x[1]-0.1, 2)))",
+        degree=2,
+    )
+
+    def solve_at(n):
+        t_setup0 = _t.perf_counter()
+        geom = EITGeometry(nx=n, ny=n)
+        solver = EITForwardSolver(geom, current_intensity=1.0)
+        sens = EITSensitivity(geom, current_intensity=1.0)
+        V_cg = FunctionSpace(geom.mesh, "Lagrange", 1)
+        sigma = interpolate(sigma_expr, V_cg)
+        t_setup = _t.perf_counter() - t_setup0
+
+        t_fwd0 = _t.perf_counter()
+        F, pots = solver.compute_ntd_matrix(sigma)
+        t_fwd = _t.perf_counter() - t_fwd0
+
+        t_jac0 = _t.perf_counter()
+        _ = sens.build_jacobian(pots, num_params=4)
+        t_jac = _t.perf_counter() - t_jac0
+
+        return {
+            "geom": geom, "solver": solver, "sens": sens,
+            "F": F, "pots": pots,
+            "t_setup": t_setup, "t_fwd": t_fwd, "t_jac": t_jac,
+            "areas": geom.electrode_areas(),
+        }
+
+    ref = solve_at(ref_n)
+    b_ref = extract_measurement_vector(ref["F"], PAIRS, symmetrize=True)
+
+    rows, dofs_list, t_setup_list, t_fwd_list, t_jac_list = [], [], [], [], []
+    asym_list, err_list, areas_list = [], [], []
+
+    for n in resolutions:
+        r = ref if n == ref_n else solve_at(n)
+        b = extract_measurement_vector(r["F"], PAIRS, symmetrize=True)
+        err = float(np.linalg.norm(b - b_ref) / np.linalg.norm(b_ref))
+        max_asym = float(np.max(np.abs(r["F"] - r["F"].T)))
+
+        dofs_list.append(r["solver"].V.dim())
+        t_setup_list.append(r["t_setup"])
+        t_fwd_list.append(r["t_fwd"])
+        t_jac_list.append(r["t_jac"])
+        asym_list.append(max(max_asym, 1e-16))
+        err_list.append(err)
+        areas_list.append(r["areas"])
+
+        rows.append([
+            f"{n} x {n}", f"{r['geom'].mesh.num_cells()}", f"{r['solver'].V.dim()}",
+            f"{max_asym:.2e}", f"{err:.3e}",
+            f"{r['t_setup']:.4f}", f"{r['t_fwd']:.4f}", f"{r['t_jac']:.4f}",
+            f"{r['t_setup'] + r['t_fwd'] + r['t_jac']:.4f}",
+            f"{r['areas'][0]:.4f}", f"{r['areas'][1]:.4f}",
+            f"{r['areas'][2]:.4f}", f"{r['areas'][3]:.4f}",
+        ])
+
+    save_table(
+        "tabla3_desempeno_malla",
+        ["Malla", "Celdas", "DOFs CG(1)", "max|F-F^T|", "err(b) vs 128",
+         "t_setup [s]", "t_forward [s]", "t_jacobiano [s]", "t_total [s]",
+         "|E0|", "|E1|", "|E2|", "|E3|"],
+        rows,
+        caption=("Convergencia de malla medida sobre voltajes (ref: 128x128). "
+                 "Tiempos reales, incluida la malla de referencia."),
+        label="tab:desempeno_malla",
+    )
+
+    os.makedirs(PLOTS_DIR, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
+
+    idx_plot = [i for i, n in enumerate(resolutions) if n != ref_n]
+    axes[0].loglog([resolutions[i] for i in idx_plot],
+                   [max(err_list[i], 1e-16) for i in idx_plot],
+                   "s--", color="#d62728", lw=2, ms=7,
+                   label=r"$\|b_n - b_{\mathrm{ref}}\|\,/\,\|b_{\mathrm{ref}}\|$")
+    axes[0].set_xlabel("Resolución de malla")
+    axes[0].set_ylabel("Error relativo de los voltajes")
+    axes[0].set_title(
+        "Convergencia de los voltajes respecto\nde la malla de referencia",
+        fontsize=11,
+    )
+    axes[0].set_xticks([resolutions[i] for i in idx_plot])
+    axes[0].set_xticklabels([str(resolutions[i]) for i in idx_plot])
+    axes[0].grid(True, which="both", ls="--", alpha=0.5)
+    axes[0].legend(fontsize=9)
+
+    axes[1].plot(dofs_list, t_fwd_list, "o-", color="#2ca02c", lw=2, ms=6,
+                 label="Problema directo")
+    axes[1].plot(dofs_list, t_jac_list, "s--", color="#ff7f0e", lw=2, ms=6,
+                 label="Ensamblaje del jacobiano")
+    axes[1].plot(dofs_list, np.array(t_fwd_list) + np.array(t_jac_list),
+                 "^:", color="#9467bd", lw=2, ms=6,
+                 label="Problema directo + jacobiano")
+    axes[1].set_xlabel("Grados de libertad (CG(1))")
+    axes[1].set_ylabel("Tiempo [s]")
+    axes[1].set_title(
+        "Costo computacional en función\nde los grados de libertad",
+        fontsize=11,
+    )
+    axes[1].set_xticks(dofs_list)
+    axes[1].set_xticklabels([str(d) for d in dofs_list])
+    axes[1].legend(fontsize=9)
+    axes[1].grid(True, ls="--", alpha=0.5)
+
+    plt.tight_layout()
+    out = os.path.join(PLOTS_DIR, "analysis_mesh_convergence.png")
+    plt.savefig(out, dpi=300)
+    plt.close()
+    print(f"[Gráfico] {os.path.relpath(out, ROOT_DIR)}")
+
+    # Figura condicional: longitudes efectivas de los electrodos
+    areas_ref = np.array(areas_list[-1])
+    diffs = [np.abs(np.array(a) - areas_ref) / np.maximum(areas_ref, 1e-14)
+             for a in areas_list]
+    max_diff = max(float(np.max(d)) for d in diffs)
+    if max_diff > 0.01:
+        fig, ax = plt.subplots(figsize=(7.5, 4.6))
+        colors = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd"]
+        markers = ["o", "s", "^", "D"]
+        for k, name in enumerate(["E0", "E1", "E2", "E3"]):
+            ys = [areas_list[i][k] for i in range(len(resolutions))]
+            ax.plot(resolutions, ys, marker=markers[k], color=colors[k],
+                    lw=2, ms=7, label=name)
+        ax.set_xlabel("Resolución de malla")
+        ax.set_ylabel("Longitud efectiva del electrodo")
+        ax.set_title(
+            "Longitud efectiva de los electrodos\nsegún la resolución de malla",
+            fontsize=11,
+        )
+        ax.set_xticks(resolutions)
+        ax.set_xticklabels([str(n) for n in resolutions])
+        ax.grid(True, ls="--", alpha=0.5)
+        ax.legend(fontsize=9, loc="best")
+        plt.tight_layout()
+        out_len = os.path.join(PLOTS_DIR, "analysis_electrode_effective_lengths.png")
+        plt.savefig(out_len, dpi=300)
+        plt.close()
+        print(f"[Gráfico] {os.path.relpath(out_len, ROOT_DIR)}")
+    else:
+        print(f"[Gráfico] Omitido: longitudes efectivas varían <1% "
+              f"(máx {max_diff*100:.3f}%); ver tabla 3.")
+
+
+# ---------------------------------------------------------------------------
+# Figura: GN, regularización y ruido
+# ---------------------------------------------------------------------------
+
+def run_gn_regularization_noise_study():
+    print("\n>>> Gráfico: GN regularización/ruido")
+    geom = EITGeometry(nx=32, ny=32)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    sens = EITSensitivity(geom, current_intensity=1.0)
+
+    sigma_true = np.array([2.5, 1.0, 1.0, 1.0])
+    sigma_exact = reconstruct_quadrants(geom.mesh, geom.subdomains, sigma_true)
+    F_true, _ = solver.compute_ntd_matrix(sigma_exact)
+    b_true = extract_measurement_vector(F_true, PAIRS, symmetrize=False)
+
+    alphas = np.logspace(-6, -1, 11)
+    noise_levels = [0.001, 0.01, 0.05]
+    colors = ["#2ca02c", "#1f77b4", "#d62728"]
+    rng = np.random.default_rng(123)
+
+    noisy = {eta: add_relative_noise(b_true, eta, rng) for eta in noise_levels}
+    err_curves = {eta: [] for eta in noise_levels}
+    res_hist = {}
+
+    for eta in noise_levels:
+        b_meas = noisy[eta]
+        for alpha in alphas:
+            sigma_k = np.ones(4)
+            hist = []
+            for _ in range(6):
+                sf = reconstruct_quadrants(geom.mesh, geom.subdomains, sigma_k)
+                F_k, pots_k = solver.compute_ntd_matrix(sf)
+                b_k = extract_measurement_vector(F_k, PAIRS, symmetrize=False)
+                res = b_meas - b_k
+                hist.append(float(np.linalg.norm(res)))
+                A_k = sens.build_jacobian(pots_k, num_params=4)
+                sigma_k = np.clip(sigma_k + solve_least_squares(A_k, res, alpha=alpha), 0.2, 5.0)
+                if hist[-1] < 1e-4:
+                    break
+            err_curves[eta].append(
+                float(np.linalg.norm(sigma_k - sigma_true) / np.linalg.norm(sigma_true) * 100)
+            )
+            if np.isclose(alpha, 1e-4):
+                res_hist[eta] = hist
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
+
+    for eta, col in zip(noise_levels, colors):
+        axes[0].semilogx(alphas, err_curves[eta], "o-", color=col, lw=2, ms=5,
+                         label=rf"Ruido {eta*100:.1f}%")
+    axes[0].axvline(1e-4, color="gray", ls=":", lw=1.5)
+    axes[0].set_xlabel(r"Parámetro de regularización $\alpha$")
+    axes[0].set_ylabel("Error relativo de la conductividad reconstruida [%]")
+    axes[0].set_title("Influencia de la regularización y el ruido", fontsize=11)
+    axes[0].legend(fontsize=9)
+    axes[0].grid(True, which="both", ls="--", alpha=0.5)
+
+    for eta, col in zip(noise_levels, colors):
+        h = res_hist.get(eta, [])
+        if h:
+            axes[1].semilogy(range(1, len(h) + 1), h, "s-", color=col, lw=2, ms=5,
+                             label=rf"Ruido {eta*100:.1f}%")
+    axes[1].set_xlabel("Iteración de Gauss-Newton")
+    axes[1].set_ylabel(r"$\|r\|$ (residuo absoluto)")
+    axes[1].set_title(r"Evolución del residuo para $\alpha = 10^{-4}$", fontsize=11)
+    axes[1].legend(fontsize=9)
+    axes[1].grid(True, which="both", ls="--", alpha=0.5)
+
+    plt.tight_layout()
+    out = os.path.join(PLOTS_DIR, "analysis_gn_regularization_noise.png")
+    plt.savefig(out, dpi=300)
+    plt.close()
+    print(f"[Gráfico] {os.path.relpath(out, ROOT_DIR)}")
+
+
+# ---------------------------------------------------------------------------
+# Figura: TSVD truncamiento
+# ---------------------------------------------------------------------------
+
+def run_tsvd_truncation_study():
+    print("\n>>> Gráfico: TSVD truncamiento")
+    from fenics import Function, FunctionSpace
+
+    geom = EITGeometry(nx=32, ny=32)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    sens = EITSensitivity(geom, current_intensity=1.0)
+
+    V_dg = FunctionSpace(geom.mesh, "DG", 0)
+    sigma0 = Function(V_dg)
+    sigma0.vector()[:] = 1.0
+    _, pots0 = solver.compute_ntd_matrix(sigma0)
+    A = sens.build_jacobian(pots0, num_params=4)
+
+    delta_true = np.array([0.7, -0.3, 0.1, 0.4])
+    delta_b_exact = A @ delta_true
+
+    ranks = [1, 2, 3, 4]
+    noise_levels = [0.005, 0.02, 0.08]
+    colors = ["#2ca02c", "#1f77b4", "#d62728"]
+    n_trials = 50
+    rng = np.random.default_rng(2026)
+
+    mean_err = {eta: [] for eta in noise_levels}
+    std_err = {eta: [] for eta in noise_levels}
+    tik_ref = {}
+
+    for eta in noise_levels:
+        trials = [add_relative_noise(delta_b_exact, eta, rng) for _ in range(n_trials)]
+        for r in ranks:
+            errs = []
+            for db in trials:
+                d_rec, _, _, _ = solve_svd_linearized(A, db, n_singular_values=r)
+                errs.append(float(np.linalg.norm(d_rec - delta_true) / np.linalg.norm(delta_true) * 100))
+            mean_err[eta].append(float(np.mean(errs)))
+            std_err[eta].append(float(np.std(errs)))
+        tik = []
+        for db in trials:
+            d_tik = solve_least_squares(A, db, alpha=1e-3)
+            tik.append(float(np.linalg.norm(d_tik - delta_true) / np.linalg.norm(delta_true) * 100))
+        tik_ref[eta] = float(np.mean(tik))
+
+    _, S, _, _ = solve_svd_linearized(A, delta_b_exact, n_singular_values=4)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
+
+    for eta, col in zip(noise_levels, colors):
+        axes[0].errorbar(ranks, mean_err[eta], yerr=std_err[eta], fmt="o-",
+                         color=col, lw=2, ms=5, capsize=4,
+                         label=rf"TSVD, ruido {eta*100:.1f}%")
+        axes[0].axhline(tik_ref[eta], color=col, ls=":", lw=1.3, alpha=0.8,
+                        label=rf"Tikhonov, ruido {eta*100:.1f}%")
+    axes[0].set_xticks(ranks)
+    axes[0].set_xlabel("Rango de truncamiento $r$")
+    axes[0].set_ylabel("Error relativo medio [%]")
+    axes[0].set_title(
+        "Error de reconstrucción según el rango de truncamiento\n"
+        "(50 realizaciones de ruido; barras: desviación estándar)",
+        fontsize=10,
+    )
+    axes[0].legend(fontsize=7.5, ncol=2, loc="best")
+    axes[0].grid(True, ls="--", alpha=0.5)
+
+    idx = np.arange(1, len(S) + 1)
+    w_tsvd = np.array([1.0 if i <= 3 else 0.0 for i in idx])
+    w_tik_3 = (S ** 2) / (S ** 2 + 1e-3)
+    w_tik_2 = (S ** 2) / (S ** 2 + 1e-2)
+    axes[1].plot(idx, w_tsvd, "s--", color="#d62728", lw=2, ms=7, label="TSVD, $r=3$")
+    axes[1].plot(idx, w_tik_3, "o-", color="#1f77b4", lw=2, ms=7,
+                 label=r"Tikhonov, $\alpha=10^{-3}$")
+    axes[1].plot(idx, w_tik_2, "^-", color="#2ca02c", lw=2, ms=7,
+                 label=r"Tikhonov, $\alpha=10^{-2}$")
+    axes[1].set_xticks(idx)
+    axes[1].set_ylim(-0.05, 1.1)
+    axes[1].set_xlabel("Modo singular $i$")
+    axes[1].set_ylabel("Factor de filtro $w_i$")
+    axes[1].set_title("Factores de filtro espectral", fontsize=11)
+    axes[1].legend(fontsize=9)
+    axes[1].grid(True, ls="--", alpha=0.5)
+
+    plt.tight_layout()
+    out = os.path.join(PLOTS_DIR, "analysis_tsvd_truncation.png")
+    plt.savefig(out, dpi=300)
+    plt.close()
+    print(f"[Gráfico] {os.path.relpath(out, ROOT_DIR)}")
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+SECTIONS = {
+    "table1": generate_table1_verification_summary,
+    "table2": generate_table2_pytest_matrix,
+    "table3": run_mesh_convergence_study,
+    "gn": run_gn_regularization_noise_study,
+    "tsvd": run_tsvd_truncation_study,
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Benchmark y análisis EIT (Ex1–Ex4)")
+    parser.add_argument("--only", default="all",
+                        help="table1|table2|table3|gn|tsvd|all")
+    args = parser.parse_args()
+
+    if args.only == "all":
+        targets = ["table1", "table2", "table3", "gn", "tsvd"]
+    elif args.only in SECTIONS:
+        targets = [args.only]
+    else:
+        parser.error(f"--only inválido: {args.only}")
+
+    for t in targets:
+        SECTIONS[t]()
+
+    print("\n[OK] Análisis completado.")
+
+
+if __name__ == "__main__":
+    main()
+
+    [CARPETA] eit_lib/ (Ruta: eit_lib)
+        ├── [Subcarpeta] __pycache__/
+        └── [Archivo] __init__.py
+        └── [Archivo] _fenics_check.py
+        └── [Archivo] constants.py
+        └── [Archivo] forward_solver.py
+        └── [Archivo] gauss_newton.py
+        └── [Archivo] inversion.py
+        └── [Archivo] linear_solvers.py
+        └── [Archivo] measurements.py
+        └── [Archivo] mesh_setup.py
+        └── [Archivo] quadrant_ordering.py
+        └── [Archivo] representation.py
+        └── [Archivo] results_io.py
+        └── [Archivo] sensitivity.py
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\__init__.py
+--------------------------------------------------------------------------------
+"""
+eit_lib: Librería modular de Tomografía de Impedancia Eléctrica (EIT)
+basada en FEniCS Legacy (dolfin 2019.1.0).
+
+Importar este paquete lanza ImportError si FEniCS Legacy no está
+disponible, para garantizar que todos los resultados provengan de FEM real.
+"""
+
+from ._fenics_check import fenics_available, require_fenics
+
+require_fenics()
+
+from .mesh_setup import EITGeometry
+from .forward_solver import EITForwardSolver
+from .sensitivity import EITSensitivity
+from .inversion import (
+    extract_measurement_vector,
+    solve_least_squares,
+    solve_svd_linearized,
+    jacobian_diagnostics,
+    gauss_newton_regularized,
+)
+from .representation import reconstruct_quadrants
+from .quadrant_ordering import (
+    internal_to_bibliographic,
+    bibliographic_to_internal,
+    grid_for_imshow,
+)
+
+__all__ = [
+    "EITGeometry",
+    "EITForwardSolver",
+    "EITSensitivity",
+    "extract_measurement_vector",
+    "solve_least_squares",
+    "solve_svd_linearized",
+    "jacobian_diagnostics",
+    "gauss_newton_regularized",
+    "reconstruct_quadrants",
+    "internal_to_bibliographic",
+    "bibliographic_to_internal",
+    "grid_for_imshow",
+    "fenics_available",
+    "require_fenics",
+]
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\_fenics_check.py
+--------------------------------------------------------------------------------
+"""
+Centraliza la verificación de la dependencia FEniCS Legacy (dolfin 2019.1.0).
+"""
+
+_FENICS_AVAILABLE = None
+
+
+def fenics_available():
+    global _FENICS_AVAILABLE
+    if _FENICS_AVAILABLE is not None:
+        return _FENICS_AVAILABLE
+    try:
+        import fenics  # noqa: F401
+        _FENICS_AVAILABLE = True
+    except ImportError:
+        _FENICS_AVAILABLE = False
+    return _FENICS_AVAILABLE
+
+
+def require_fenics():
+    if not fenics_available():
+        raise ImportError(
+            "\n"
+            "==============================================================\n"
+            " EIT FEniCS Legacy Suite requiere FEniCS Legacy (dolfin).\n"
+            " Esta suite no incluye modo fallback.\n"
+            "\n"
+            " Instalación recomendada (conda):\n"
+            "   conda create -n fenics -c conda-forge fenics=2019.1.0 \\\n"
+            "         matplotlib scipy numpy pytest\n"
+            "   conda activate fenics\n"
+            "==============================================================\n"
+        )
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\constants.py
+--------------------------------------------------------------------------------
+"""
+Constantes compartidas por la suite EIT.
+
+PAIRS_INDEP define los seis pares (j, k) de mediciones independientes
+por reciprocidad, con j <= k, para un sistema de cuatro electrodos
+(E0 fuente, E1, E2, E3 sumideros). Coincide con la convención de
+Seo-Woo (Problema 1.1) y con la usada en todos los módulos.
+"""
+
+# Pares (j, k) con j <= k; j, k en {1, 2, 3}.
+PAIRS_INDEP = (
+    (1, 1),
+    (1, 2),
+    (1, 3),
+    (2, 2),
+    (2, 3),
+    (3, 3),
+)
+
+__all__ = ["PAIRS_INDEP"]
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\forward_solver.py
+--------------------------------------------------------------------------------
+"""
+Resolvedor del problema directo para EIT en FEniCS Legacy.
+
+Convención Seo-Woo:
+  - E_0 es la fuente (potencial 0, corriente entrante).
+  - E_j (j = 1, 2, 3) son sumideros (corriente saliente).
+  - Los potenciales u_j en E_k son negativos (u_j|E_0 = 0, u_j|E_k < 0).
+  - f_j(k) = u_j|E_k < 0, como en el libro.
+
+La corriente en E_0 NO se impone explícitamente: resulta del balance de
+corriente y de la condición de Dirichlet u=0 en E_0. El término
+g0 * v * ds(10) sería redundante (v=0 en E_0), por eso se omite.
+
+NOTA sobre el jacobiano (ver sensitivity.py): el prefactor 1/I es positivo,
+pero las sensibilidades cruzadas A[(j,k),m] con j!=k pueden tener
+cualquier signo. Solo la diagonal (j=k) es estrictamente positiva.
+"""
+
+from ._fenics_check import require_fenics
+require_fenics()
+
+from fenics import (
+    FunctionSpace, DirichletBC, Constant, TrialFunction, TestFunction,
+    dot, grad, dx, solve, Function, assemble,
+)
+import numpy as np
+
+
+class EITForwardSolver:
+    def __init__(self, geometry, current_intensity=1.0):
+        self.geom = geometry
+        self.I = current_intensity
+        self.V = FunctionSpace(self.geom.mesh, "Lagrange", 1)
+        self.bc = DirichletBC(self.V, Constant(0.0), self.geom.boundaries, 10)
+
+    def solve(self, sigma_func, injection_electrode_idx):
+        """
+        Resuelve P_j[sigma]: corriente inyectada por E_0 y retornando por E_j.
+        """
+        tag_ej = self.geom.electrode_ids[injection_electrode_idx - 1]
+        area_ej = self.geom.area_Ek[injection_electrode_idx - 1]
+        if area_ej <= 0.0:
+            raise ValueError(
+                f"Electrodo E{injection_electrode_idx} tiene área 0 en esta malla. "
+                f"Aumenta nx, ny o electrode_width."
+            )
+
+        u = TrialFunction(self.V)
+        v = TestFunction(self.V)
+        gj = Constant(-self.I / area_ej)
+
+        a = sigma_func * dot(grad(u), grad(v)) * dx
+        L = gj * v * self.geom.ds(tag_ej)
+
+        u_sol = Function(self.V)
+        solve(a == L, u_sol, self.bc)
+        return u_sol
+
+    def measure_voltages(self, u_sol):
+        """
+        f_j(k) = u_j(E_k). Negativo cuando E_k es sumidero y E_0 es tierra.
+        """
+        voltages = np.zeros(3)
+        for k_idx, tag in enumerate(self.geom.electrode_ids):
+            area_k = self.geom.area_Ek[k_idx]
+            voltages[k_idx] = assemble(u_sol * self.geom.ds(tag)) / area_k
+        return voltages
+
+    def compute_ntd_matrix(self, sigma_func):
+        """Matriz F_sigma 3x3 para inyecciones j=1,2,3."""
+        F = np.zeros((3, 3))
+        potentials = []
+        for j in range(1, 4):
+            u_j = self.solve(sigma_func, j)
+            potentials.append(u_j)
+            F[j - 1, :] = self.measure_voltages(u_j)
+        return F, potentials
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\gauss_newton.py
+--------------------------------------------------------------------------------
+"""
+Gauss-Newton regularizado con backtracking estricto.
+
+No importa petsc4py ni dolfin: el solver lineal y la extracción de
+mediciones se inyectan desde linear_solvers y measurements.
+"""
+
+import numpy as np
+import time
+
+from .constants import PAIRS_INDEP
+from .measurements import extract_measurement_vector
+from .linear_solvers import solve_least_squares
+
+
+def gauss_newton_regularized(
+    forward,
+    jacobian,
+    b_meas,
+    sigma0,
+    alpha=1e-3,
+    max_iter=10,
+    tol_res_rel=1e-4,
+    bounds=(0.2, 5.0),
+    backtrack_max=5,
+    backtrack_factor=0.5,
+    verbose=True,
+):
+    """
+    Gauss-Newton regularizado con backtracking estricto.
+
+    Criterio de aceptación del paso:
+      - Se reduce step mientras ||r_try|| > ||r_actual||.
+      - Si ningún step <= 1 reduce el residuo, NO se actualiza sigma y se
+        termina con 'backtracking_exhausted'.
+      - Nunca se acepta un paso que aumente el residuo no lineal.
+
+    Devuelve dict con historial y motivo de terminación. El último elemento
+    de history_res_rel corresponde a la conductividad final evaluada.
+    """
+    lo, hi = bounds
+    sigma = np.clip(np.asarray(sigma0, dtype=float), lo, hi)
+    b_meas = np.asarray(b_meas, dtype=float)
+    nb = np.linalg.norm(b_meas)
+
+    history_res_abs = []
+    history_res_rel = []
+    history_sigma = [sigma.copy()]
+    history_dsigma_norm = []
+    accepted_steps = 0
+
+    t0 = time.perf_counter()
+    reason = "max_iter_reached"
+    prev_res = None
+
+    def extract_sym(F):
+        return extract_measurement_vector(F, PAIRS_INDEP, symmetrize=True)
+
+    for it in range(max_iter):
+        F, pots = forward(sigma)
+        b_sim = extract_sym(F)
+        r = b_meas - b_sim
+        res_abs = float(np.linalg.norm(r))
+        res_rel = res_abs / nb if nb > 0 else res_abs
+        history_res_abs.append(res_abs)
+        history_res_rel.append(res_rel)
+
+        if verbose:
+            print(f"  [GN] it {it+1}: ||r||={res_abs:.4e}  rel={res_rel:.3e}  "
+                  f"sigma={np.round(sigma, 4)}")
+
+        if res_rel < tol_res_rel:
+            reason = "tol_res_rel_reached"
+            break
+        if prev_res is not None and abs(prev_res - res_abs) < 1e-14 * max(prev_res, 1.0):
+            reason = "stagnation"
+            break
+
+        A = jacobian(pots)
+        try:
+            dsigma = solve_least_squares(A, r, alpha=alpha)
+        except RuntimeError:
+            reason = "linsolve_failed"
+            break
+
+        history_dsigma_norm.append(float(np.linalg.norm(dsigma)))
+
+        step = 1.0
+        accepted = False
+        for bt in range(backtrack_max + 1):
+            sigma_try = np.clip(sigma + step * dsigma, lo, hi)
+            F_try, _ = forward(sigma_try)
+            b_try = extract_sym(F_try)
+            r_try = b_meas - b_try
+            res_try = float(np.linalg.norm(r_try))
+            if res_try <= res_abs:
+                sigma = sigma_try
+                accepted = True
+                accepted_steps += 1
+                if bt > 0 and verbose:
+                    print(f"           backtrack: step={step:.4f}, "
+                          f"||r_try||={res_try:.4e}")
+                break
+            step *= backtrack_factor
+
+        if not accepted:
+            reason = "backtracking_exhausted"
+            break
+
+        history_sigma.append(sigma.copy())
+        prev_res = res_abs
+
+    elapsed = time.perf_counter() - t0
+
+    F_final, _ = forward(sigma)
+    b_final = extract_sym(F_final)
+    r_final = b_meas - b_final
+    final_res_abs = float(np.linalg.norm(r_final))
+    final_res_rel = final_res_abs / nb if nb > 0 else final_res_abs
+
+    if history_res_abs and not np.isclose(history_res_abs[-1], final_res_abs):
+        history_res_abs[-1] = final_res_abs
+        history_res_rel[-1] = final_res_rel
+
+    return {
+        "sigma": sigma,
+        "history_res_abs": np.array(history_res_abs),
+        "history_res_rel": np.array(history_res_rel),
+        "history_sigma": np.array(history_sigma),
+        "history_dsigma_norm": np.array(history_dsigma_norm),
+        "n_iter": len(history_res_abs),
+        "accepted_steps": accepted_steps,
+        "elapsed": elapsed,
+        "termination_reason": reason,
+        "final_res_abs": final_res_abs,
+        "final_res_rel": final_res_rel,
+        "F_final": F_final,
+        "b_final": b_final,
+    }
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\inversion.py
+--------------------------------------------------------------------------------
+"""
+Algoritmos de reconstrucción: punto de entrada de compatibilidad.
+
+Este módulo re-exporta las implementaciones que viven en:
+
+- measurements.py    : extract_measurement_vector
+- linear_solvers.py  : solve_least_squares, solve_svd_linearized,
+                       jacobian_diagnostics
+- gauss_newton.py    : gauss_newton_regularized
+
+La API pública no cambia: `from eit_lib import solve_least_squares` y
+`from eit_lib.inversion import ...` siguen funcionando igual.
+"""
+
+from .measurements import extract_measurement_vector
+from .linear_solvers import (
+    solve_least_squares,
+    solve_svd_linearized,
+    jacobian_diagnostics,
+)
+from .gauss_newton import gauss_newton_regularized
+
+__all__ = [
+    "extract_measurement_vector",
+    "solve_least_squares",
+    "solve_svd_linearized",
+    "jacobian_diagnostics",
+    "gauss_newton_regularized",
+]
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\linear_solvers.py
+--------------------------------------------------------------------------------
+"""
+Solvers lineales regularizados y diagnósticos del jacobiano.
+
+solve_least_squares usa exclusivamente LUSolver de DOLFIN con 'umfpack'.
+No hay fallback a numpy.linalg.solve.
+"""
+
+import numpy as np
+
+try:
+    from petsc4py import PETSc
+    from dolfin import PETScMatrix, PETScVector, LUSolver
+except ImportError as exc:
+    raise ImportError(
+        "\n"
+        "==============================================================\n"
+        " linear_solvers requiere petsc4py y DOLFIN con backend PETSc.\n"
+        " Esta suite no incluye fallback a numpy.linalg.solve.\n"
+        "==============================================================\n"
+    ) from exc
+
+
+def solve_least_squares(A, delta_b, alpha=1e-4):
+    """
+    Resuelve (A^T A + alpha I) x = A^T delta_b usando LUSolver('umfpack').
+
+    Matriz AIJ (dispersa llena) con petsc4py. Sin fallback a numpy.
+    """
+    A = np.asarray(A, dtype=np.float64)
+    delta_b = np.asarray(delta_b, dtype=np.float64)
+    AtA = A.T @ A + alpha * np.eye(A.shape[1])
+    Atb = A.T @ delta_b
+    n = AtA.shape[0]
+
+    pet_mat = PETSc.Mat()
+    pet_mat.createAIJ((n, n), nnz=n * n)
+    pet_mat.setUp()
+    for i in range(n):
+        for j in range(n):
+            pet_mat.setValue(i, j, float(AtA[i, j]))
+    pet_mat.assemblyBegin()
+    pet_mat.assemblyEnd()
+
+    M = PETScMatrix(pet_mat)
+
+    pet_b = PETSc.Vec().createWithArray(
+        np.ascontiguousarray(Atb, dtype=np.float64)
+    )
+    b = PETScVector(pet_b)
+
+    pet_x = PETSc.Vec().create(comm=PETSc.COMM_WORLD)
+    pet_x.setSizes(n)
+    pet_x.setUp()
+    x = PETScVector(pet_x)
+
+    try:
+        LUSolver("umfpack").solve(M, x, b)
+    except RuntimeError as exc:
+        raise RuntimeError(
+            "\n"
+            " LUSolver('umfpack') falló al resolver el sistema.\n"
+            f" Error original: {exc}\n"
+            " Prueba LUSolver('mumps') o LUSolver('superlu').\n"
+        ) from exc
+
+    return np.array(x.get_local())
+
+
+def solve_svd_linearized(A, delta_b, n_singular_values=4):
+    """TSVD: A = U S V^T, usando r valores singulares principales."""
+    U, S, Vt = np.linalg.svd(A, full_matrices=False)
+    r = min(n_singular_values, len(S))
+    delta_sigma = np.zeros(A.shape[1])
+    for i in range(r):
+        if S[i] > 1e-12:
+            delta_sigma += ((U[:, i].dot(delta_b)) / S[i]) * Vt[i, :]
+    return delta_sigma, S, U, Vt
+
+
+def jacobian_diagnostics(A):
+    """Rango, valores singulares y condición de A."""
+    S = np.linalg.svd(A, compute_uv=False)
+    rank = int(np.sum(S > 1e-12 * S[0])) if S[0] > 0 else 0
+    cond = float(S[0] / S[-1]) if S[-1] > 0 else float("inf")
+    return {"rank": rank, "S": S, "cond": cond}
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\measurements.py
+--------------------------------------------------------------------------------
+"""
+Extracción de vectores de medición a partir de la matriz NtD.
+
+Funciones puras de numpy. No dependen de FEniCS ni de petsc4py, lo que
+permite testearlas sin entorno DOLFIN.
+"""
+
+import numpy as np
+
+from .constants import PAIRS_INDEP
+
+
+def extract_measurement_vector(F_matrix, pairs=PAIRS_INDEP, symmetrize=True):
+    """
+    Extrae el vector de mediciones independientes de una matriz NtD F (3x3).
+
+    Parámetros
+    ----------
+    F_matrix : array_like (3, 3)
+        Matriz NtD con F[j-1, k-1] = f_j(k).
+    pairs : iterable de (j, k)
+        Pares de mediciones. Por defecto, los seis pares independientes
+        por reciprocidad (j <= k) de PAIRS_INDEP.
+    symmetrize : bool
+        Si True, promedia F[j-1, k-1] y F[k-1, j-1].
+        Si False, toma F[j-1, k-1] directamente.
+
+    Devuelve
+    -------
+    b : ndarray (len(pairs),)
+    """
+    b = np.zeros(len(pairs))
+    for idx, (j, k) in enumerate(pairs):
+        if symmetrize:
+            b[idx] = 0.5 * (F_matrix[j - 1, k - 1] + F_matrix[k - 1, j - 1])
+        else:
+            b[idx] = F_matrix[j - 1, k - 1]
+    return b
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\mesh_setup.py
+--------------------------------------------------------------------------------
+"""
+Definición de geometrías, fronteras de electrodos y partición de subdominios.
+
+Numeración de cuadrantes: coincide con Seo-Woo (Fig. 1.13).
+    Ω1: inferior izquierda (x<0,  y<0)   -> marcador 1
+    Ω2: inferior derecha   (x>=0, y<0)   -> marcador 2
+    Ω3: superior izquierda (x<0,  y>=0)  -> marcador 3
+    Ω4: superior derecha   (x>=0, y>=0)  -> marcador 4
+
+El vector sigma_values se indexa como sigma_values[marker - 1], de modo
+que sigma_values[0] = σ_Ω1, ..., sigma_values[3] = σ_Ω4.
+"""
+
+from ._fenics_check import require_fenics
+require_fenics()
+
+from fenics import (
+    RectangleMesh, Point, MeshFunction, SubDomain, Measure, assemble, Constant,
+    near,
+)
+import numpy as np
+
+
+class EITGeometry:
+    """
+    Geometría rectangular [-1, 1]^2 con 4 electrodos superficiales:
+    E0 (fondo, tierra), E1 (derecha), E2 (techo), E3 (izquierda).
+    """
+
+    # Mapa marcador -> índice de parámetro (0..3) en el vector sigma.
+    INTERNAL_MARKER_TO_PARAM = {1: 0, 2: 1, 3: 2, 4: 3}
+
+    def __init__(self, nx=32, ny=32, electrode_width=0.4):
+        self.nx = nx
+        self.ny = ny
+        self.w = electrode_width / 2.0
+
+        self.mesh = RectangleMesh(Point(-1.0, -1.0), Point(1.0, 1.0), nx, ny)
+        self.boundaries = MeshFunction(
+            "size_t", self.mesh, self.mesh.topology().dim() - 1
+        )
+        self.boundaries.set_all(0)
+
+        w_val = self.w
+
+        class Electrode0(SubDomain):
+            def inside(self, x, on_boundary):
+                return on_boundary and near(x[1], -1.0) and abs(x[0]) <= w_val
+
+        class Electrode1(SubDomain):
+            def inside(self, x, on_boundary):
+                return on_boundary and near(x[0], 1.0) and abs(x[1]) <= w_val
+
+        class Electrode2(SubDomain):
+            def inside(self, x, on_boundary):
+                return on_boundary and near(x[1], 1.0) and abs(x[0]) <= w_val
+
+        class Electrode3(SubDomain):
+            def inside(self, x, on_boundary):
+                return on_boundary and near(x[0], -1.0) and abs(x[1]) <= w_val
+
+        self.e0 = Electrode0()
+        self.e1 = Electrode1()
+        self.e2 = Electrode2()
+        self.e3 = Electrode3()
+
+        self.e0.mark(self.boundaries, 10)
+        self.e1.mark(self.boundaries, 11)
+        self.e2.mark(self.boundaries, 12)
+        self.e3.mark(self.boundaries, 13)
+
+        self.ds = Measure("ds", domain=self.mesh, subdomain_data=self.boundaries)
+        self.electrode_ids = [11, 12, 13]
+
+        self.area_E0 = assemble(Constant(1.0) * self.ds(10))
+        self.area_Ek = [
+            assemble(Constant(1.0) * self.ds(tag)) for tag in self.electrode_ids
+        ]
+
+        # --- Partición en cuadrantes: numeración bibliográfica ---
+        # Asignación directa por midpoint. Ninguna celda puede quedar sin
+        # marcador. La frontera x=0 se asigna al lado derecho (Ω2/Ω4) y
+        # la frontera y=0 al lado superior (Ω3/Ω4), con eps para absorber
+        # redondeos.
+        self.subdomains = MeshFunction(
+            "size_t", self.mesh, self.mesh.topology().dim()
+        )
+        self.subdomains.set_all(0)
+
+        from fenics import cells as _cells
+        eps = 1e-14
+        for c in _cells(self.mesh):
+            mp = c.midpoint()
+            x, y = mp.x(), mp.y()
+            if x < eps and y < eps:
+                marker = 1   # Ω1: inferior izquierda
+            elif x >= -eps and y < eps:
+                marker = 2   # Ω2: inferior derecha
+            elif x < eps and y >= -eps:
+                marker = 3   # Ω3: superior izquierda
+            else:
+                marker = 4   # Ω4: superior derecha
+            self.subdomains[c] = marker
+
+        self.dx = Measure("dx", domain=self.mesh, subdomain_data=self.subdomains)
+
+        # Verificación de integridad
+        counts = {1: 0, 2: 0, 3: 0, 4: 0}
+        unmarked = 0
+        for c in _cells(self.mesh):
+            m = int(self.subdomains[c])
+            if m in counts:
+                counts[m] += 1
+            else:
+                unmarked += 1
+        if unmarked:
+            raise RuntimeError(
+                f"{unmarked} celdas sin marcador de cuadrante. "
+                f"Conteos: {counts}."
+            )
+        self._quadrant_marker_counts = counts
+
+    def electrode_areas(self):
+        """Áreas de los 4 electrodos en orden [E0, E1, E2, E3]."""
+        return [self.area_E0] + list(self.area_Ek)
+
+    def quadrant_marker_counts(self):
+        """Número de celdas por marcador (1..4). Útil para tests."""
+        return dict(self._quadrant_marker_counts)
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\quadrant_ordering.py
+--------------------------------------------------------------------------------
+"""
+Conversión entre la numeración de cuadrantes interna (mesh_setup) y la
+numeración BIBLIOGRÁFICA de Seo-Woo (Fig. 1.13).
+
+Desde la revisión final, ambas numeraciones coinciden:
+    Ω1: inferior izquierda
+    Ω2: inferior derecha
+    Ω3: superior izquierda
+    Ω4: superior derecha
+
+Las funciones se conservan como identidad para mantener compatibilidad
+con el resto del software (imports, tests y figuras existentes).
+"""
+
+import numpy as np
+
+# Permutaciones identidad: interno y bibliográfico coinciden.
+PERM_INTERNAL_TO_BIB = np.array([0, 1, 2, 3], dtype=int)
+PERM_BIB_TO_INTERNAL = np.array([0, 1, 2, 3], dtype=int)
+
+
+def internal_to_bibliographic(vec_internal):
+    """Identidad: la numeración interna ya coincide con la bibliográfica."""
+    return np.asarray(vec_internal)
+
+
+def bibliographic_to_internal(vec_bib):
+    """Identidad: inversa trivial de internal_to_bibliographic."""
+    return np.asarray(vec_bib)
+
+
+def grid_for_imshow(vec_internal, origin="lower"):
+    """
+    Matriz 2x2 para imshow coherente con origin.
+
+    Con origin="lower", la fila 0 debe ser la fila INFERIOR.
+    Orden interno (= bibliográfico):
+        fila inferior: [Ω1 (izq), Ω2 (der)] = [vec[0], vec[1]]
+        fila superior: [Ω3 (izq), Ω4 (der)] = [vec[2], vec[3]]
+
+    Con origin="lower":
+        fila 0 (inferior) = [vec[0], vec[1]]
+        fila 1 (superior) = [vec[2], vec[3]]
+    """
+    v = np.asarray(vec_internal, dtype=float)
+    grid = np.array([[v[0], v[1]],
+                     [v[2], v[3]]])
+    if origin == "upper":
+        grid = grid[::-1, :]
+    return grid
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\representation.py
+--------------------------------------------------------------------------------
+"""
+Utilidades de representación malla <-> vector.
+
+Garantiza:
+- Ninguna celda sin marcador se asigna a un parámetro.
+- La asignación usa el dofmap de FEniCS (no asume cell_index == dof_index).
+- Detección de marcadores inválidos.
+"""
+
+from ._fenics_check import require_fenics
+require_fenics()
+
+from fenics import FunctionSpace, Function, cells
+import numpy as np
+
+
+def reconstruct_quadrants(mesh, subdomains, sigma_values, marker_to_param=None):
+    """
+    Construye una Function DG0 con un valor constante por subdominio.
+
+    La asignación usa V.dofmap().cell_dofs(cell.index())[0] para obtener el
+    DOF global correspondiente a cada celda. Para DG0 el elemento tiene un
+    único DOF por celda, pero no se asume que su índice global coincida con
+    el índice de celda.
+
+    Lanza RuntimeError si alguna celda tiene marcador 0 o fuera de rango.
+    """
+    if marker_to_param is None:
+        marker_to_param = {1: 0, 2: 1, 3: 2, 4: 3}
+
+    sigma_values = np.asarray(sigma_values, dtype=float)
+    if sigma_values.shape != (4,):
+        raise ValueError(
+            f"sigma_values debe tener shape (4,), recibido {sigma_values.shape}"
+        )
+
+    V = FunctionSpace(mesh, "DG", 0)
+    func = Function(V)
+    dofmap = V.dofmap()
+    coeffs = func.vector().get_local().copy()
+
+    for cell in cells(mesh):
+        marker = int(subdomains[cell])
+        if marker not in marker_to_param:
+            raise RuntimeError(
+                f"Celda {cell.index()} con marcador inválido {marker}. "
+                f"Marcadores permitidos: {sorted(marker_to_param)}."
+            )
+        dof = int(dofmap.cell_dofs(cell.index())[0])
+        coeffs[dof] = sigma_values[marker_to_param[marker]]
+
+    func.vector().set_local(coeffs)
+    func.vector().apply("insert")
+    return func
+
+
+def quadrant_values_from_vector(sigma_values, marker_to_param=None):
+    """Devuelve dict marcador -> valor de conductividad."""
+    if marker_to_param is None:
+        marker_to_param = {1: 0, 2: 1, 3: 2, 4: 3}
+    return {m: float(sigma_values[i]) for m, i in marker_to_param.items()}
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\results_io.py
+--------------------------------------------------------------------------------
+"""
+E/S de resultados crudos en results/raw/*.npz.
+"""
+
+import os
+import numpy as np
+
+RAW_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "results", "raw")
+)
+
+
+def raw_path(name):
+    os.makedirs(RAW_DIR, exist_ok=True)
+    return os.path.join(RAW_DIR, f"{name}.npz")
+
+
+def save_raw(name, arrays):
+    np.savez(raw_path(name), **arrays)
+    return raw_path(name)
+
+
+def load_raw(name):
+    path = raw_path(name)
+    if not os.path.exists(path):
+        return None
+    with np.load(path) as data:
+        return {k: data[k] for k in data.files}
+
+
+def raw_exists(name):
+    return os.path.exists(raw_path(name))
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: eit_lib\sensitivity.py
+--------------------------------------------------------------------------------
+"""
+Ensamblaje de la matriz de sensibilidad Jacobiana A.
+
+    A[(j,k), m] = (1/I) * int_{Omega_m} grad(u_j) . grad(u_k) dx
+
+Convención Seo-Woo: f_j(k) < 0, y un aumento de sigma reduce |f_j(k)|,
+por lo que d f / d sigma > 0 en la diagonal. El prefactor 1/I es positivo.
+
+IMPORTANTE: las sensibilidades cruzadas (j != k) pueden ser negativas.
+No afirmar que todos los elementos del jacobiano son positivos.
+"""
+
+from ._fenics_check import require_fenics
+require_fenics()
+
+from fenics import dot, grad, assemble
+import numpy as np
+
+from .constants import PAIRS_INDEP
+
+
+class EITSensitivity:
+    def __init__(self, geometry, current_intensity=1.0):
+        self.geom = geometry
+        self.I = current_intensity
+        self.pairs = PAIRS_INDEP
+
+    def build_jacobian(self, potentials, num_params=4):
+        A = np.zeros((len(self.pairs), num_params))
+        for row_idx, (j, k) in enumerate(self.pairs):
+            u_j = potentials[j - 1]
+            u_k = potentials[k - 1]
+            integrand = dot(grad(u_j), grad(u_k))
+            for m in range(1, num_params + 1):
+                val = assemble(integrand * self.geom.dx(m))
+                A[row_idx, m - 1] = (1.0 / self.I) * val
+        return A
+
+        [CARPETA] __pycache__/ (Ruta: eit_lib\__pycache__)
+            └── [Archivo] __init__.cpython-312.pyc
+            └── [Archivo] _fenics_check.cpython-312.pyc
+            └── [Archivo] constants.cpython-312.pyc
+            └── [Archivo] forward_solver.cpython-312.pyc
+            └── [Archivo] gauss_newton.cpython-312.pyc
+            └── [Archivo] inversion.cpython-312.pyc
+            └── [Archivo] linear_solvers.cpython-312.pyc
+            └── [Archivo] measurements.cpython-312.pyc
+            └── [Archivo] mesh_setup.cpython-312.pyc
+            └── [Archivo] quadrant_ordering.cpython-312.pyc
+            └── [Archivo] representation.cpython-312.pyc
+            └── [Archivo] results_io.cpython-312.pyc
+            └── [Archivo] sensitivity.cpython-312.pyc
+
+    [CARPETA] exercises/ (Ruta: exercises)
+        ├── [Subcarpeta] __pycache__/
+        └── [Archivo] ex1_forward_inverse_1_1.py
+        └── [Archivo] ex2_reciprocity.py
+        └── [Archivo] ex3_least_squares.py
+        └── [Archivo] ex4_linearized_svd.py
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: exercises\ex1_forward_inverse_1_1.py
+--------------------------------------------------------------------------------
+"""
+Ejercicio 1: Problema 1.1 — reconstrucción iterativa (Gauss-Newton).
+
+Datos de referencia: tabla bibliográfica de Seo-Woo (p. 16).
+No son datos experimentales: el enunciado plantea una simulación numérica.
+
+Numeración de cuadrantes: coincide con Seo-Woo (Fig. 1.13).
+    Ω1: inferior izquierda, Ω2: inferior derecha,
+    Ω3: superior izquierda, Ω4: superior derecha.
+"""
+
+import sys
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from eit_lib.results_io import save_raw
+from eit_lib import (
+    EITGeometry,
+    EITForwardSolver,
+    EITSensitivity,
+    extract_measurement_vector,
+    reconstruct_quadrants,
+    gauss_newton_regularized,
+    jacobian_diagnostics,
+)
+from eit_lib.constants import PAIRS_INDEP
+
+from fenics import Function, FunctionSpace
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+# Tabla bibliográfica de Seo-Woo (p. 16). NO MODIFICAR.
+F_meas_table = np.array([
+    [-2.0285, -1.3025, -1.0962],
+    [-1.3068, -2.3413, -1.3633],
+    [-1.1053, -1.3724, -2.5987],
+])
+
+PAIRS = PAIRS_INDEP  # alias local
+
+
+def run_exercise_1(alpha=1e-3, max_iter=10, tol_res_rel=1e-4,
+                   verbose=True, save_outputs=True):
+    print("\n[Ej1] reconstrucción iterativa (Gauss-Newton)")
+
+    geom = EITGeometry(nx=32, ny=32)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    sens = EITSensitivity(geom, current_intensity=1.0)
+
+    b_meas = extract_measurement_vector(F_meas_table, PAIRS, symmetrize=True)
+    nb = np.linalg.norm(b_meas)
+
+    def forward(sigma_vec):
+        sf = reconstruct_quadrants(geom.mesh, geom.subdomains, sigma_vec)
+        F, pots = solver.compute_ntd_matrix(sf)
+        return F, pots
+
+    def jac(pots):
+        return sens.build_jacobian(pots, num_params=4)
+
+    sigma0 = np.ones(4)
+    F0, pots0 = forward(sigma0)
+    b0 = extract_measurement_vector(F0, PAIRS, symmetrize=True)
+    A0 = jac(pots0)
+    diag0 = jacobian_diagnostics(A0)
+    print(f"  sigma inicial: {sigma0}")
+    print(f"  cond(A0) = {diag0['cond']:.3f}, rank(A0) = {diag0['rank']}")
+    print(f"  S(A0) = {np.round(diag0['S'], 4)}")
+
+    result = gauss_newton_regularized(
+        forward=forward,
+        jacobian=jac,
+        b_meas=b_meas,
+        sigma0=sigma0,
+        alpha=alpha,
+        max_iter=max_iter,
+        tol_res_rel=tol_res_rel,
+        bounds=(0.2, 5.0),
+        verbose=verbose,
+    )
+
+    sigma_final = result["sigma"]
+    F_final = result["F_final"]
+
+    b_sim_ini = b0
+    b_sim_fin = result["b_final"]
+
+    b_orig_meas_9 = F_meas_table.flatten()
+    b_orig_sim_9_ini = F0.flatten()
+    b_orig_sim_9_fin = F_final.flatten()
+
+    err_6 = float(np.linalg.norm(b_sim_fin - b_meas) / nb)
+    err_9 = float(np.linalg.norm(b_orig_sim_9_fin - b_orig_meas_9)
+                  / np.linalg.norm(b_orig_meas_9))
+    err_6_ini = float(np.linalg.norm(b_sim_ini - b_meas) / nb)
+    err_9_ini = float(np.linalg.norm(b_orig_sim_9_ini - b_orig_meas_9)
+                      / np.linalg.norm(b_orig_meas_9))
+
+    print(f"  sigma_final = {np.round(sigma_final, 4)}")
+    print(f"  iteraciones (evaluaciones) = {result['n_iter']}, "
+          f"pasos aceptados = {result['accepted_steps']}, "
+          f"razón = {result['termination_reason']}")
+    print(f"  err voltajes (6 simetrizados) inicial = {err_6_ini*100:.3f} %")
+    print(f"  err voltajes (6 simetrizados) final   = {err_6*100:.3f} %")
+    print(f"  err voltajes (9 originales)   inicial = {err_9_ini*100:.3f} %")
+    print(f"  err voltajes (9 originales)   final   = {err_9*100:.3f} %")
+    print(f"  tiempo = {result['elapsed']:.3f} s")
+
+    if save_outputs:
+        # --- Figura principal de Ex1 (3 paneles) ---
+        # sigma_final ya está en numeración bibliográfica.
+        grid = np.asarray(sigma_final).reshape(2, 2)
+        # grid[0, :] = fila inferior = [Ω1, Ω2]
+        # grid[1, :] = fila superior = [Ω3, Ω4]
+
+        fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
+
+        # Panel 1: conductividad reconstruida
+        ax = axes[0]
+        im = ax.imshow(grid, cmap="viridis", origin="lower",
+                       extent=[-1, 1, -1, 1])
+        ax.set_title("Conductividad reconstruida\n(numeración bibliográfica)",
+                     fontsize=11)
+        ax.set_xlabel(r"$x$")
+        ax.set_ylabel(r"$y$")
+        labels_quad = [["Ω1", "Ω2"], ["Ω3", "Ω4"]]
+        vmin, vmax = float(np.min(grid)), float(np.max(grid))
+        for i in range(2):
+            for j in range(2):
+                val = grid[i, j]
+                norm = 0.5 if vmax == vmin else (val - vmin) / (vmax - vmin)
+                color = "black" if norm > 0.5 else "white"
+                ax.text(-0.5 + j, -0.5 + i,
+                        f"${labels_quad[i][j]}$\n${val:.3f}$",
+                        ha="center", va="center", color=color, fontsize=10)
+        cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+        cbar.set_label(r"$\sigma$")
+
+        # Panel 2: evolución del residuo relativo
+        ax = axes[1]
+        hist_rel = result["history_res_rel"]
+        n_eval = len(hist_rel)
+        ax.semilogy(np.arange(1, n_eval + 1), hist_rel, "o-",
+                    color="#d62728", lw=2, ms=6)
+        ax.axhline(tol_res_rel, color="gray", ls=":",
+                   label=rf"Tolerancia $= {tol_res_rel:.0e}$")
+        ax.set_xlabel("Evaluación del residuo")
+        ax.set_ylabel(r"$\|r\| \,/\, \|b_{\mathrm{ref}}\|$")
+        ax.set_title("Evolución del residuo relativo", fontsize=11)
+        ax.grid(True, which="both", ls="--", alpha=0.5)
+        ax.legend(fontsize=9)
+
+        # Panel 3: voltajes independientes de referencia
+        ax = axes[2]
+        labels = [rf"$f_{{{j}}}({k})$" for j, k in PAIRS]
+        x = np.arange(len(labels))
+        w = 0.27
+        ax.bar(x - w, b_meas, w, label="Datos bibliográficos simetrizados",
+               color="#1f77b4")
+        ax.bar(x, b_sim_ini, w, label=r"Simulación inicial ($\sigma = 1$)",
+               color="#ff7f0e")
+        ax.bar(x + w, b_sim_fin, w, label="Simulación final", color="#2ca02c")
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=45)
+        ax.set_ylabel("Voltaje")
+        ax.set_title("Voltajes independientes de referencia", fontsize=11)
+        ax.legend(fontsize=8, loc="best")
+        ax.grid(True, ls="--", alpha=0.5, axis="y")
+
+        plt.tight_layout()
+        plot_path = os.path.join(os.path.dirname(__file__), "..", "plots",
+                                 "ex1_forward_inverse_1_1.png")
+        os.makedirs(os.path.dirname(plot_path), exist_ok=True)
+        plt.savefig(plot_path, dpi=300)
+        plt.close()
+
+        # --- Figura nueva: evolución de los parámetros de conductividad ---
+        # history_sigma ya está en numeración bibliográfica.
+        hist_sigma = np.asarray(result["history_sigma"])  # (n_pasos+1, 4)
+        n_pasos = hist_sigma.shape[0]
+        x_steps = np.arange(n_pasos)
+
+        fig, ax = plt.subplots(figsize=(7.5, 4.6))
+        colors = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd"]
+        markers = ["o", "s", "^", "D"]
+        for k in range(4):
+            ax.plot(x_steps, hist_sigma[:, k],
+                    marker=markers[k], color=colors[k], lw=2, ms=7,
+                    label=rf"$\Omega_{{{k+1}}}$ (bibliográfica)")
+        ax.set_xlabel("Actualizaciones aceptadas de Gauss-Newton")
+        ax.set_ylabel(r"Conductividad $\sigma$")
+        ax.set_title("Evolución de los parámetros de conductividad", fontsize=11)
+        ax.set_xticks(x_steps)
+        ax.grid(True, ls="--", alpha=0.5)
+        ax.legend(loc="best", fontsize=9)
+        plt.tight_layout()
+        sigma_plot_path = os.path.join(os.path.dirname(__file__), "..", "plots",
+                                       "ex1_sigma_history.png")
+        plt.savefig(sigma_plot_path, dpi=300)
+        plt.close()
+
+        # --- Guardar NPZ ---
+        save_raw("ex1", {
+            "F_meas_table": F_meas_table,
+            "F_sim_ini": F0,
+            "F_sim_fin": F_final,
+            "A0": A0,
+            "cond_A0": np.array(diag0["cond"]),
+            "rank_A0": np.array(diag0["rank"]),
+            "S_A0": diag0["S"],
+            "b_meas": b_meas,
+            "b_sim_ini": b_sim_ini,
+            "b_sim_fin": b_sim_fin,
+            "b_orig_meas_9": b_orig_meas_9,
+            "b_orig_sim_9_ini": b_orig_sim_9_ini,
+            "b_orig_sim_9_fin": b_orig_sim_9_fin,
+            "sigma0": sigma0,
+            "sigma_final": sigma_final,
+            "sigma_final_bib": sigma_final,  # ya en numeración bibliográfica
+            "history_res_abs": result["history_res_abs"],
+            "history_res_rel": result["history_res_rel"],
+            "history_sigma": result["history_sigma"],
+            "history_dsigma_norm": result["history_dsigma_norm"],
+            "n_iter": np.array(result["n_iter"]),
+            "accepted_steps": np.array(result["accepted_steps"]),
+            "elapsed": np.array(result["elapsed"]),
+            "termination_reason": np.array(result["termination_reason"]),
+            "err_6_ini": np.array(err_6_ini),
+            "err_6_fin": np.array(err_6),
+            "err_9_ini": np.array(err_9_ini),
+            "err_9_fin": np.array(err_9),
+            "alpha": np.array(alpha),
+            "max_iter": np.array(max_iter),
+        })
+        print(f"  [Guardado] {os.path.normpath(plot_path)}")
+        print(f"  [Guardado] {os.path.normpath(sigma_plot_path)}")
+
+    return result
+
+
+if __name__ == "__main__":
+    run_exercise_1()
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: exercises\ex2_reciprocity.py
+--------------------------------------------------------------------------------
+"""
+Ejercicio 2: reciprocidad f_j(k) = f_k(j) y conteo de mediciones independientes.
+"""
+
+import sys
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from eit_lib.results_io import save_raw
+from eit_lib import EITGeometry, EITForwardSolver
+
+from fenics import FunctionSpace, interpolate, Expression
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def run_exercise_2():
+    print("\n[Ej2] reciprocidad y mediciones independientes")
+
+    geom = EITGeometry(nx=36, ny=36)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+
+    V_sigma = FunctionSpace(geom.mesh, "Lagrange", 1)
+    sigma_expr = Expression(
+        "1.0 + 0.9 * exp(-4.0*(pow(x[0]-0.2, 2) + pow(x[1]-0.1, 2)))",
+        degree=2,
+    )
+    sigma = interpolate(sigma_expr, V_sigma)
+    F, _ = solver.compute_ntd_matrix(sigma)
+
+    diff_12 = abs(F[0, 1] - F[1, 0])
+    diff_13 = abs(F[0, 2] - F[2, 0])
+    diff_23 = abs(F[1, 2] - F[2, 1])
+
+    print(f"  |f1(2)-f2(1)| = {diff_12:.2e}")
+    print(f"  |f1(3)-f3(1)| = {diff_13:.2e}")
+    print(f"  |f2(3)-f3(2)| = {diff_23:.2e}")
+
+    n = 3
+    n_indep = n * (n + 1) // 2
+    print(f"  Mediciones independientes: {n_indep}")
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
+
+    # Panel izquierdo: asimetría de la NtD
+    ax = axes[0]
+    asym = np.abs(F - F.T)
+    im = ax.imshow(asym, cmap="hot_r", origin="upper")
+    ax.set_title("Asimetría de la matriz NtD", fontsize=11)
+    ax.set_xticks([0, 1, 2])
+    ax.set_yticks([0, 1, 2])
+    ax.set_xticklabels(["1", "2", "3"])
+    ax.set_yticklabels(["1", "2", "3"])
+    ax.set_xlabel(r"Índice $k$")
+    ax.set_ylabel(r"Índice $j$")
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label(r"$|F - F^{T}|$")
+    cbar.formatter.set_powerlimits((-2, 2))
+
+    # Panel derecho: reciprocidad de Green
+    ax = axes[1]
+    vals_jk = np.array([F[0, 1], F[0, 2], F[1, 2]])
+    vals_kj = np.array([F[1, 0], F[2, 0], F[2, 1]])
+    ax.scatter(vals_jk, vals_kj, color="#d62728", s=80,
+               label=r"$f_j(k)$ vs $f_k(j)$", zorder=3)
+    lim_lo = float(min(vals_jk.min(), vals_kj.min())) * 1.05
+    lim_hi = float(max(vals_jk.max(), vals_kj.max())) * 1.05
+    ax.plot([lim_lo, lim_hi], [lim_lo, lim_hi], "k--", lw=1.2,
+            label=r"$y = x$")
+    ax.set_xlim(lim_lo, lim_hi)
+    ax.set_ylim(lim_lo, lim_hi)
+    ax.set_aspect("equal", adjustable="box")
+    ax.set_xlabel(r"$f_j(k)$")
+    ax.set_ylabel(r"$f_k(j)$")
+    ax.set_title("Reciprocidad de Green", fontsize=11)
+    ax.grid(True, ls="--", alpha=0.5)
+    ax.legend(fontsize=9, loc="best")
+
+    plt.tight_layout()
+    plot_path = os.path.join(os.path.dirname(__file__), "..", "plots",
+                             "ex2_reciprocity.png")
+    os.makedirs(os.path.dirname(plot_path), exist_ok=True)
+    plt.savefig(plot_path, dpi=300)
+    plt.close()
+
+    save_raw("ex2", {
+        "F": F,
+        "diff_12": np.array(diff_12),
+        "diff_13": np.array(diff_13),
+        "diff_23": np.array(diff_23),
+        "n_indep": np.array(n_indep),
+    })
+    print(f"  [Guardado] {os.path.normpath(plot_path)}")
+
+
+if __name__ == "__main__":
+    run_exercise_2()
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: exercises\ex3_least_squares.py
+--------------------------------------------------------------------------------
+"""
+Ejercicio 3: mínimos cuadrados no lineales (Gauss-Newton).
+
+Numeración de cuadrantes: coincide con Seo-Woo (Fig. 1.13).
+    Ω1: inferior izquierda, Ω2: inferior derecha,
+    Ω3: superior izquierda, Ω4: superior derecha.
+"""
+
+import sys
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from eit_lib.results_io import save_raw
+from eit_lib import (
+    EITGeometry,
+    EITForwardSolver,
+    EITSensitivity,
+    extract_measurement_vector,
+    solve_least_squares,
+    reconstruct_quadrants,
+)
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def run_exercise_3():
+    print("\n[Ej3] Gauss-Newton")
+
+    sigma_true = np.array([2.5, 1.0, 1.0, 1.0])
+    pairs = [(1, 1), (1, 2), (1, 3), (2, 2), (2, 3), (3, 3)]
+
+    geom = EITGeometry(nx=32, ny=32)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    sens = EITSensitivity(geom, current_intensity=1.0)
+
+    sigma_exact = reconstruct_quadrants(geom.mesh, geom.subdomains, sigma_true)
+    F_true, _ = solver.compute_ntd_matrix(sigma_exact)
+    b_true = extract_measurement_vector(F_true, pairs, symmetrize=False)
+
+    np.random.seed(42)
+    b_meas = b_true + 0.005 * np.random.randn(len(b_true))
+
+    sigma_k = np.ones(4)
+    history_res = []
+
+    for it in range(6):
+        sf = reconstruct_quadrants(geom.mesh, geom.subdomains, sigma_k)
+        F_sim, pots = solver.compute_ntd_matrix(sf)
+        b_sim = extract_measurement_vector(F_sim, pairs, symmetrize=False)
+        res = b_meas - b_sim
+        norm_r = np.linalg.norm(res)
+        history_res.append(norm_r)
+        A = sens.build_jacobian(pots, num_params=4)
+        sigma_k = np.clip(sigma_k + solve_least_squares(A, res, alpha=1e-4), 0.2, 5.0)
+        print(f"  it {it + 1}: res = {norm_r:.4e} | sigma = {np.round(sigma_k, 3)}")
+        if norm_r < 1e-4:
+            break
+
+    print(f"  true    = {sigma_true}")
+    print(f"  recon   = {np.round(sigma_k, 4)}")
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
+
+    # Panel izquierdo: evolución del residuo
+    ax = axes[0]
+    ax.semilogy(range(1, len(history_res) + 1), history_res, "o-",
+                color="#d62728", lw=2, ms=6)
+    ax.set_xlabel("Iteración de Gauss-Newton")
+    ax.set_ylabel(r"$\|r\|$ (residuo absoluto)")
+    ax.set_title("Evolución del residuo de Gauss-Newton", fontsize=11)
+    ax.grid(True, which="both", ls="--", alpha=0.5)
+
+    # Panel derecho: conductividad reconstruida (numeración bibliográfica)
+    ax = axes[1]
+    x_idx = np.arange(1, 5)
+    w = 0.35
+    ax.bar(x_idx - w / 2, sigma_true, w,
+           label="Conductividad de referencia", color="#2ca02c")
+    ax.bar(x_idx + w / 2, sigma_k, w,
+           label="Conductividad reconstruida", color="#1f77b4")
+    ax.set_xticks(x_idx)
+    ax.set_xticklabels([r"$\Omega_1$", r"$\Omega_2$", r"$\Omega_3$", r"$\Omega_4$"])
+    ax.set_ylabel(r"Conductividad $\sigma$")
+    ax.set_title("Conductividad reconstruida (numeración bibliográfica)", fontsize=11)
+    ax.legend(fontsize=9, loc="best")
+    ax.grid(True, ls="--", alpha=0.5, axis="y")
+
+    plt.tight_layout()
+    plot_path = os.path.join(os.path.dirname(__file__), "..", "plots",
+                             "ex3_least_squares_convergence.png")
+    os.makedirs(os.path.dirname(plot_path), exist_ok=True)
+    plt.savefig(plot_path, dpi=300)
+    plt.close()
+
+    save_raw("ex3", {
+        "sigma_true": sigma_true, "sigma_recon": sigma_k,
+        "history_res": np.array(history_res),
+        "b_meas": b_meas, "b_true": b_true, "pairs": np.array(pairs),
+    })
+    print(f"  [Guardado] {os.path.normpath(plot_path)}")
+
+
+if __name__ == "__main__":
+    run_exercise_3()
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: exercises\ex4_linearized_svd.py
+--------------------------------------------------------------------------------
+"""
+Ejercicio 4: reconstrucción linealizada con TSVD.
+
+Numeración de cuadrantes: coincide con Seo-Woo (Fig. 1.13).
+    Ω1: inferior izquierda, Ω2: inferior derecha,
+    Ω3: superior izquierda, Ω4: superior derecha.
+"""
+
+import sys
+import os
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from eit_lib.results_io import save_raw
+from eit_lib import (
+    EITGeometry,
+    EITForwardSolver,
+    EITSensitivity,
+    solve_svd_linearized,
+)
+
+from fenics import Function, FunctionSpace
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def run_exercise_4():
+    print("\n[Ej4] TSVD linealizado")
+
+    geom = EITGeometry(nx=32, ny=32)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    sens = EITSensitivity(geom, current_intensity=1.0)
+
+    V_dg = FunctionSpace(geom.mesh, "DG", 0)
+    sigma_0 = Function(V_dg)
+    sigma_0.vector()[:] = 1.0
+
+    _, pots_0 = solver.compute_ntd_matrix(sigma_0)
+    A = sens.build_jacobian(pots_0, num_params=4)
+
+    delta_true = np.array([0.7, -0.3, 0.1, 0.4])
+    np.random.seed(10)
+    delta_b = A @ delta_true + 0.002 * np.random.randn(6)
+
+    delta_recon, S, U, Vt = solve_svd_linearized(A, delta_b, n_singular_values=4)
+    cond_A = S[0] / S[-1]
+    print(f"  cond(A) = {cond_A:.2f}")
+    print(f"  delta_true  = {delta_true}")
+    print(f"  delta_recon = {np.round(delta_recon, 4)}")
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
+
+    # Panel izquierdo: espectro singular
+    ax = axes[0]
+    idx = np.arange(1, len(S) + 1)
+    ax.semilogy(idx, S, "s-", color="#9467bd", lw=2, ms=7)
+    ax.set_xticks(idx)
+    ax.set_xlabel("Índice del valor singular")
+    ax.set_ylabel("Valor singular")
+    ax.set_title("Espectro de valores singulares del jacobiano", fontsize=11)
+    ax.annotate(rf"$\mathrm{{cond}}(A) = {cond_A:.2f}$",
+                xy=(0.02, 0.05), xycoords="axes fraction",
+                fontsize=10,
+                bbox=dict(boxstyle="round,pad=0.3",
+                          facecolor="white", edgecolor="gray", alpha=0.85))
+    ax.grid(True, which="both", ls="--", alpha=0.5)
+
+    # Panel derecho: reconstrucción TSVD (numeración bibliográfica)
+    ax = axes[1]
+    x_pos = np.arange(1, 5)
+    w = 0.35
+    ax.bar(x_pos - w / 2, delta_true, w,
+           label="Perturbación de referencia", color="#17becf")
+    ax.bar(x_pos + w / 2, delta_recon, w,
+           label="Perturbación reconstruida", color="#ff7f0e")
+    ax.set_xticks(x_pos)
+    ax.set_xticklabels([r"$\Omega_1$", r"$\Omega_2$", r"$\Omega_3$", r"$\Omega_4$"])
+    ax.set_ylabel(r"$\Delta\sigma$")
+    ax.set_title(
+        "Reconstrucción linealizada mediante TSVD (numeración bibliográfica)\n"
+        r"($r = 4$ valores singulares)",
+        fontsize=10,
+    )
+    ax.legend(fontsize=9, loc="best")
+    ax.grid(True, ls="--", alpha=0.5, axis="y")
+
+    plt.tight_layout()
+    plot_path = os.path.join(os.path.dirname(__file__), "..", "plots",
+                             "ex4_svd_spectrum_modes.png")
+    os.makedirs(os.path.dirname(plot_path), exist_ok=True)
+    plt.savefig(plot_path, dpi=300)
+    plt.close()
+
+    save_raw("ex4", {
+        "A": A, "delta_true": delta_true, "delta_recon": delta_recon,
+        "delta_b": delta_b, "S": S, "U": U, "Vt": Vt,
+        "cond_A": np.array(cond_A),
+    })
+    print(f"  [Guardado] {os.path.normpath(plot_path)}")
+
+
+if __name__ == "__main__":
+    run_exercise_4()
+
+        [CARPETA] __pycache__/ (Ruta: exercises\__pycache__)
+            └── [Archivo] ex1_forward_inverse_1_1.cpython-312.pyc
+            └── [Archivo] ex2_reciprocity.cpython-312.pyc
+            └── [Archivo] ex3_least_squares.cpython-312.pyc
+            └── [Archivo] ex4_linearized_svd.cpython-312.pyc
+
+    [CARPETA] plots/ (Ruta: plots)
+        └── [Archivo] analysis_electrode_effective_lengths.png
+        └── [Archivo] analysis_gn_regularization_noise.png
+        └── [Archivo] analysis_mesh_convergence.png
+        └── [Archivo] analysis_tsvd_truncation.png
+        └── [Archivo] ex1_forward_inverse_1_1.png
+        └── [Archivo] ex1_sigma_history.png
+        └── [Archivo] ex2_reciprocity.png
+        └── [Archivo] ex3_least_squares_convergence.png
+        └── [Archivo] ex4_svd_spectrum_modes.png
+
+    [CARPETA] results/ (Ruta: results)
+        ├── [Subcarpeta] raw/
+        └── [Archivo] tabla1_resumen_verificacion.csv
+        └── [Archivo] tabla1_resumen_verificacion.md
+        └── [Archivo] tabla1_resumen_verificacion.tex
+        └── [Archivo] tabla2_pruebas_unitarias.csv
+        └── [Archivo] tabla2_pruebas_unitarias.md
+        └── [Archivo] tabla2_pruebas_unitarias.tex
+        └── [Archivo] tabla3_desempeno_malla.csv
+        └── [Archivo] tabla3_desempeno_malla.md
+        └── [Archivo] tabla3_desempeno_malla.tex
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: results\tabla1_resumen_verificacion.md
+--------------------------------------------------------------------------------
+### Resumen de verificación numérica (Ejercicios 1 a 4).
+
+| Experimento | Configuración | Métrica clave | Valor obtenido | Observación |
+| --- | --- | --- | --- | --- |
+| Ex 1: GN iterativo (Problema 1.1) | Malla 32x32, alpha=1e-03, máx_iter=10 | err(6 sim.) / err(9 orig.) | 1.044% / 1.292% | σ_bib=[0.459, 0.799, 0.778, 1.095], iter=8, razón=stagnation |
+| Ex 2: Reciprocidad | Malla 36x36, sigma gaussiana | max|F-F^T| / ||F-F^T||_F | 8.88e-16 / 1.29e-15 | Simetría verificada (N_indep=6) |
+| Ex 3: Gauss-Newton sintético | Malla 32x32, alpha=1e-4, ruido=0.005 | Error relativo σ (posible inverse crime) | 0.41% | 6 iteraciones |
+| Ex 4: TSVD | Malla 32x32, r=4, ruido=0.002 | cond(A) / Error relativo Δσ | 8.60 / 0.52% | s_1=1.730e+00, s_4=2.013e-01 |
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: results\tabla2_pruebas_unitarias.md
+--------------------------------------------------------------------------------
+### Resultados de la verificación automatizada mediante pytest.
+
+| Archivo de prueba | Caso de prueba | Criterio / Tolerancia | Estado |
+| --- | --- | --- | --- |
+| tests/test_ex1_iterative.py | test_ex1_converges_and_preserves_bibliographic_data | Datos intactos, razón válida | PASSED |
+| tests/test_ex1_iterative.py | test_ex1_residual_decreases | final_res_rel <= inicial | PASSED |
+| tests/test_ex1_iterative.py | test_ex1_history_matches_final | rtol = 1e-10 | PASSED |
+| tests/test_ex1_iterative.py | test_ex1_no_overwrites_official_outputs | plots/ y raw/ sin cambios | PASSED |
+| tests/test_forward.py | test_ntd_matrix_symmetric_for_homogeneous_sigma | atol = 1e-8 | PASSED |
+| tests/test_forward.py | test_electrode_areas_consistency | rtol = 1e-5 (np.allclose) | PASSED |
+| tests/test_geometry.py | test_all_cells_marked[8] | Verificación estándar | PASSED |
+| tests/test_geometry.py | test_all_cells_marked[16] | Verificación estándar | PASSED |
+| tests/test_geometry.py | test_all_cells_marked[33] | Verificación estándar | PASSED |
+| tests/test_geometry.py | test_quadrant_markers_correct_position | Midpoint coherente con marcador | PASSED |
+| tests/test_geometry.py | test_reconstruct_quadrants_values_physical | atol = 1e-12 (eval midpoint) | PASSED |
+| tests/test_geometry.py | test_reconstruct_quadrants_rejects_unmarked | RuntimeError esperado | PASSED |
+| tests/test_geometry.py | test_ordering_roundtrip | Permutación invertible | PASSED |
+| tests/test_geometry.py | test_grid_for_imshow_orientation | Filas inferior/superior coherentes | PASSED |
+| tests/test_inversion.py | test_extract_symmetrize_flag | Igualdad exacta | PASSED |
+| tests/test_inversion.py | test_least_squares_recovers_noiseless | atol = 1e-10 | PASSED |
+| tests/test_inversion.py | test_svd_returns_correct_shapes | Dimensiones exactas | PASSED |
+| tests/test_inversion.py | test_backtracking_exhausted_does_not_increase_residual | termination_reason exacto | PASSED |
+| tests/test_reciprocity.py | test_reciprocity_holds_for_inhomogeneous_sigma | atol = 1e-6 | PASSED |
+| tests/test_sensitivity.py | test_jacobian_fd_matches_adjoint[False] | Verificación estándar | PASSED |
+| tests/test_sensitivity.py | test_jacobian_fd_matches_adjoint[True] | Verificación estándar | PASSED |
+| tests/test_sensitivity.py | test_jacobian_detects_global_sign_flip | rel_err_flip > 1 | PASSED |
+| Resumen suite | Total: 22 pruebas | Tiempo total: 3.71 s | OK |
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: results\tabla3_desempeno_malla.md
+--------------------------------------------------------------------------------
+### Convergencia de malla medida sobre voltajes (ref: 128x128). Tiempos reales, incluida la malla de referencia.
+
+| Malla | Celdas | DOFs CG(1) | max|F-F^T| | err(b) vs 128 | t_setup [s] | t_forward [s] | t_jacobiano [s] | t_total [s] | |E0| | |E1| | |E2| | |E3| |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 16 x 16 | 512 | 289 | 3.33e-16 | 5.167e-02 | 0.0171 | 0.0254 | 0.0259 | 0.0684 | 0.2500 | 0.2500 | 0.2500 | 0.2500 |
+| 32 x 32 | 2048 | 1089 | 4.44e-16 | 2.726e-02 | 0.0223 | 0.0266 | 0.0186 | 0.0675 | 0.3750 | 0.3750 | 0.3750 | 0.3750 |
+| 64 x 64 | 8192 | 4225 | 7.77e-16 | 8.638e-03 | 0.0696 | 0.1110 | 0.0483 | 0.2290 | 0.3750 | 0.3750 | 0.3750 | 0.3750 |
+| 128 x 128 | 32768 | 16641 | 3.33e-16 | 0.000e+00 | 0.2604 | 0.4497 | 0.1189 | 0.8290 | 0.3750 | 0.3750 | 0.3750 | 0.3750 |
+
+        [CARPETA] raw/ (Ruta: results\raw)
+            └── [Archivo] ex1.npz
+            └── [Archivo] ex2.npz
+            └── [Archivo] ex3.npz
+            └── [Archivo] ex4.npz
+
+    [CARPETA] tests/ (Ruta: tests)
+        ├── [Subcarpeta] __pycache__/
+        └── [Archivo] conftest.py
+        └── [Archivo] test_ex1_iterative.py
+        └── [Archivo] test_forward.py
+        └── [Archivo] test_geometry.py
+        └── [Archivo] test_inversion.py
+        └── [Archivo] test_reciprocity.py
+        └── [Archivo] test_sensitivity.py
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\conftest.py
+--------------------------------------------------------------------------------
+import pytest
+
+pytest.importorskip("fenics", reason="FEniCS Legacy no disponible")
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\test_ex1_iterative.py
+--------------------------------------------------------------------------------
+"""Validación del Ejercicio 1 iterativo. No sobrescribe resultados oficiales."""
+
+import numpy as np
+import pytest
+
+from exercises.ex1_forward_inverse_1_1 import run_exercise_1, F_meas_table
+
+
+def test_ex1_converges_and_preserves_bibliographic_data():
+    r = run_exercise_1(alpha=1e-3, max_iter=10, tol_res_rel=1e-4,
+                       verbose=False, save_outputs=False)
+    assert r["n_iter"] >= 1
+    reason = r["termination_reason"]
+    assert reason in ("tol_res_rel_reached", "max_iter_reached",
+                      "stagnation", "backtracking_exhausted")
+
+    # Coherencia criterio <-> residuo final
+    if reason == "tol_res_rel_reached":
+        assert r["final_res_rel"] < 1e-4
+    elif reason == "max_iter_reached":
+        assert r["final_res_rel"] >= 1e-4  # no se alcanzó la tolerancia
+    # stagnation y backtracking_exhausted no imponen cota sobre final_res_rel,
+    # pero el residuo final debe ser finito y positivo
+    assert np.isfinite(r["final_res_rel"]) and r["final_res_rel"] > 0
+
+    assert np.all(r["sigma"] >= 0.2 - 1e-12)
+    assert np.all(r["sigma"] <= 5.0 + 1e-12)
+
+    # Datos bibliográficos intactos
+    assert np.allclose(F_meas_table, np.array([
+        [-2.0285, -1.3025, -1.0962],
+        [-1.3068, -2.3413, -1.3633],
+        [-1.1053, -1.3724, -2.5987],
+    ]))
+
+
+def test_ex1_residual_decreases():
+    r = run_exercise_1(alpha=1e-3, max_iter=6, tol_res_rel=1e-6,
+                       verbose=False, save_outputs=False)
+    h = r["history_res_rel"]
+    assert h[0] > 0
+    # El residuo final no debe superar al inicial (backtracking estricto)
+    assert r["final_res_rel"] <= h[0] + 1e-12
+
+
+def test_ex1_history_matches_final():
+    r = run_exercise_1(alpha=1e-3, max_iter=8, tol_res_rel=1e-6,
+                       verbose=False, save_outputs=False)
+    # El último historial debe coincidir con la evaluación final
+    assert np.isclose(r["history_res_rel"][-1], r["final_res_rel"],
+                      rtol=1e-10, atol=1e-14)
+
+
+def test_ex1_no_overwrites_official_outputs(tmp_path, monkeypatch):
+    """Verifica que save_outputs=False no escribe en plots/ ni results/raw/."""
+    import exercises.ex1_forward_inverse_1_1 as ex1
+    import eit_lib.results_io as rio
+
+    plots_before = set()
+    raw_before = set()
+
+    # Rutas oficiales
+    import os
+    base = os.path.dirname(ex1.__file__)
+    plots_dir = os.path.join(base, "..", "plots")
+    raw_dir = rio.RAW_DIR
+
+    if os.path.isdir(plots_dir):
+        plots_before = set(os.listdir(plots_dir))
+    if os.path.isdir(raw_dir):
+        raw_before = set(os.listdir(raw_dir))
+
+    run_exercise_1(alpha=1e-3, max_iter=3, tol_res_rel=1e-6,
+                   verbose=False, save_outputs=False)
+
+    plots_after = set(os.listdir(plots_dir)) if os.path.isdir(plots_dir) else set()
+    raw_after = set(os.listdir(raw_dir)) if os.path.isdir(raw_dir) else set()
+
+    assert plots_before == plots_after, "save_outputs=False escribió en plots/"
+    assert raw_before == raw_after, "save_outputs=False escribió en results/raw/"
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\test_forward.py
+--------------------------------------------------------------------------------
+import numpy as np
+from fenics import Function, FunctionSpace
+
+from eit_lib import EITGeometry, EITForwardSolver
+
+
+def test_ntd_matrix_symmetric_for_homogeneous_sigma():
+    geom = EITGeometry(nx=16, ny=16)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    V_dg = FunctionSpace(geom.mesh, "DG", 0)
+    sigma = Function(V_dg)
+    sigma.vector()[:] = 1.0
+    F, _ = solver.compute_ntd_matrix(sigma)
+    assert F.shape == (3, 3)
+    assert np.allclose(F, F.T, atol=1e-8)
+
+
+def test_electrode_areas_consistency():
+    geom = EITGeometry(nx=16, ny=16)
+    areas = geom.electrode_areas()
+    assert len(areas) == 4
+    assert all(a > 0 for a in areas)
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\test_geometry.py
+--------------------------------------------------------------------------------
+"""Propiedades geométricas de la partición en cuadrantes.
+
+Numeración de cuadrantes: coincide con Seo-Woo (Fig. 1.13).
+    Ω1: inferior izquierda (x<0,  y<0)   -> marcador 1
+    Ω2: inferior derecha   (x>=0, y<0)   -> marcador 2
+    Ω3: superior izquierda (x<0,  y>=0)  -> marcador 3
+    Ω4: superior derecha   (x>=0, y>=0)  -> marcador 4
+"""
+
+import numpy as np
+import pytest
+from fenics import cells
+
+from eit_lib import EITGeometry, reconstruct_quadrants
+from eit_lib.quadrant_ordering import (
+    internal_to_bibliographic, bibliographic_to_internal, grid_for_imshow,
+)
+
+
+@pytest.mark.parametrize("n", [8, 16, 33])
+def test_all_cells_marked(n):
+    geom = EITGeometry(nx=n, ny=n)
+    markers = [int(geom.subdomains[c]) for c in cells(geom.mesh)]
+    assert all(m in (1, 2, 3, 4) for m in markers), "Celda con marcador inválido"
+    counts = geom.quadrant_marker_counts()
+    assert sum(counts.values()) == geom.mesh.num_cells()
+    assert all(counts[m] > 0 for m in (1, 2, 3, 4))
+
+
+def test_quadrant_markers_correct_position():
+    """Verifica la numeración bibliográfica en cada cuadrante."""
+    geom = EITGeometry(nx=10, ny=10)
+    for c in cells(geom.mesh):
+        mp = c.midpoint()
+        m = int(geom.subdomains[c])
+        x, y = mp.x(), mp.y()
+        if x < 0 and y < 0:
+            assert m == 1, f"Celda ({x:.3f},{y:.3f}) marcador {m} != Ω1"
+        elif x >= 0 and y < 0:
+            assert m == 2, f"Celda ({x:.3f},{y:.3f}) marcador {m} != Ω2"
+        elif x < 0 and y >= 0:
+            assert m == 3, f"Celda ({x:.3f},{y:.3f}) marcador {m} != Ω3"
+        else:
+            assert m == 4, f"Celda ({x:.3f},{y:.3f}) marcador {m} != Ω4"
+
+
+def test_reconstruct_quadrants_values_physical():
+    """Evalúa la DG0 en el midpoint de cada celda (no usa cell.index()==dof)."""
+    geom = EITGeometry(nx=8, ny=8)
+    sig = np.array([1.1, 2.2, 3.3, 4.4])
+    f = reconstruct_quadrants(geom.mesh, geom.subdomains, sig)
+
+    for c in cells(geom.mesh):
+        mp = c.midpoint()
+        val = f(mp)
+        marker = int(geom.subdomains[c])
+        expected = sig[marker - 1]
+        assert np.isclose(val, expected, atol=1e-12), (
+            f"Celda {c.index()} marcador {marker}: esperado {expected}, obtenido {val}"
+        )
+
+
+def test_reconstruct_quadrants_rejects_unmarked():
+    geom = EITGeometry(nx=4, ny=4)
+    # Forzar un marcador 0
+    from fenics import cells as _cells
+    for c in _cells(geom.mesh):
+        geom.subdomains[c] = 0
+        break
+    with pytest.raises(RuntimeError):
+        reconstruct_quadrants(geom.mesh, geom.subdomains, np.ones(4))
+
+
+def test_ordering_roundtrip():
+    """Con permutación identidad, la ida y vuelta es trivial."""
+    v = np.arange(4, dtype=float)
+    assert np.allclose(bibliographic_to_internal(internal_to_bibliographic(v)), v)
+
+
+def test_grid_for_imshow_orientation():
+    # Nueva numeración: [Ω1 inf.izq, Ω2 inf.der, Ω3 sup.izq, Ω4 sup.der]
+    v = np.array([1.0, 2.0, 3.0, 4.0])
+    g = grid_for_imshow(v, origin="lower")
+    # Con origin="lower", fila 0 = inferior:
+    #   inferior izq = Ω1 = 1, inferior der = Ω2 = 2
+    #   superior izq = Ω3 = 3, superior der = Ω4 = 4
+    assert g[0, 0] == 1 and g[0, 1] == 2
+    assert g[1, 0] == 3 and g[1, 1] == 4
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\test_inversion.py
+--------------------------------------------------------------------------------
+"""
+Pruebas de los algoritmos de inversión.
+
+Incluye:
+- Extracción de mediciones (simetrizada y cruda).
+- Recuperación por mínimos cuadrados en el caso sin ruido.
+- Dimensiones de la TSVD.
+- Comportamiento del backtracking cuando ningún paso reduce el residuo.
+
+El último test no depende de la extracción simetrizada real de DOLFIN:
+construye una matriz F 3x3 cuya extracción simetrizada es exactamente
+b_sim = K * ||sigma - sigma0|| * b_meas, de modo que el residuo crece
+al alejarse de sigma0 y ningún paso es aceptado.
+"""
+
+import numpy as np
+
+from eit_lib import (
+    extract_measurement_vector,
+    solve_least_squares,
+    solve_svd_linearized,
+    gauss_newton_regularized,
+)
+from eit_lib.constants import PAIRS_INDEP
+
+
+PAIRS = PAIRS_INDEP  # alias local
+
+A_DEMO = np.array([
+    [-1.25, -0.15, -0.05, -0.35],
+    [-0.45, -0.40, -0.08, -0.12],
+    [-0.30, -0.08, -0.08, -0.28],
+    [-0.15, -1.35, -0.32, -0.06],
+    [-0.08, -0.42, -0.35, -0.10],
+    [-0.05, -0.10, -1.40, -0.25],
+])
+
+
+def _extract_sym_local(F):
+    """Replica local de extract_measurement_vector(F, PAIRS, symmetrize=True)."""
+    b = np.zeros(len(PAIRS))
+    for i, (j, k) in enumerate(PAIRS):
+        b[i] = 0.5 * (F[j - 1, k - 1] + F[k - 1, j - 1])
+    return b
+
+
+def _F_from_sym(b_sym):
+    """
+    Construye una matriz F 3x3 cuya extracción simetrizada sea b_sym.
+
+    Para pares con j != k, se coloca b_sym[idx] en ambas posiciones
+    (j-1, k-1) y (k-1, j-1), de modo que el promedio 0.5*(x+x) = x.
+    Para pares con j == k, se coloca b_sym[idx] en la diagonal.
+    """
+    F = np.zeros((3, 3))
+    for idx, (j, k) in enumerate(PAIRS):
+        if j == k:
+            F[j - 1, k - 1] = b_sym[idx]
+        else:
+            F[j - 1, k - 1] = b_sym[idx]
+            F[k - 1, j - 1] = b_sym[idx]
+    return F
+
+
+def test_extract_symmetrize_flag():
+    F = np.array([
+        [-2.00, -1.30, -1.10],
+        [-1.31, -2.30, -1.40],
+        [-1.10, -1.40, -2.50],
+    ])
+    b_sym = extract_measurement_vector(F, PAIRS, symmetrize=True)
+    b_raw = extract_measurement_vector(F, PAIRS, symmetrize=False)
+    assert b_sym[0] == b_raw[0]
+    assert b_raw[1] == F[0, 1]
+    assert b_sym[1] == 0.5 * (F[0, 1] + F[1, 0])
+
+
+def test_least_squares_recovers_noiseless():
+    x_true = np.array([0.7, -0.3, 0.1, 0.4])
+    b = A_DEMO @ x_true
+    x_rec = solve_least_squares(A_DEMO, b, alpha=0.0)
+    assert np.allclose(x_rec, x_true, atol=1e-10)
+
+
+def test_svd_returns_correct_shapes():
+    delta_b = A_DEMO @ np.array([0.7, -0.3, 0.1, 0.4])
+    x_rec, S, U, Vt = solve_svd_linearized(A_DEMO, delta_b, n_singular_values=4)
+    assert x_rec.shape == (4,)
+    assert S.shape == (4,)
+    assert U.shape == (6, 4)
+    assert Vt.shape == (4, 4)
+
+
+def test_backtracking_exhausted_does_not_increase_residual():
+    """
+    Forward artificial cuyo residuo crece al alejarse de sigma0.
+
+    Se construye b_sim(sigma) = K * ||sigma - sigma0|| * b_meas, con K grande.
+    En sigma = sigma0, b_sim = 0 y el residuo es ||b_meas||.
+    Para cualquier sigma != sigma0 alcanzable por el backtracking,
+    ||b_sim|| = K * t * ||b_meas|| con t > 0, de modo que
+    ||r_try|| = ||b_meas|| * |1 - K*t| > ||b_meas|| = ||r_actual||
+    si K*t > 2. El backtracking agota sus intentos sin aceptar el paso y
+    el algoritmo termina con 'backtracking_exhausted' sin actualizar sigma.
+    """
+    b_meas = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+    sigma0 = np.ones(4)
+    K = 100.0
+
+    def forward_bad(sigma):
+        t = float(np.linalg.norm(np.asarray(sigma) - sigma0))
+        b_sim = K * t * b_meas
+        F = _F_from_sym(b_sim)
+        # Verificación interna: la extracción simetrizada debe coincidir.
+        assert np.allclose(_extract_sym_local(F), b_sim)
+        return F, [None, None, None]
+
+    def jac_bad(pots):
+        return np.ones((6, 4))
+
+    r = gauss_newton_regularized(
+        forward=forward_bad,
+        jacobian=jac_bad,
+        b_meas=b_meas,
+        sigma0=sigma0,
+        alpha=1e-3,
+        max_iter=3,
+        tol_res_rel=1e-12,
+        backtrack_max=2,
+        backtrack_factor=0.5,
+        verbose=False,
+    )
+
+    assert r["termination_reason"] == "backtracking_exhausted"
+    # sigma no debe haber cambiado
+    assert np.allclose(r["sigma"], sigma0)
+    # El residuo final debe ser >= el residuo inicial (no se aceptó mejora)
+    assert r["final_res_abs"] >= np.linalg.norm(b_meas) - 1e-12
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\test_reciprocity.py
+--------------------------------------------------------------------------------
+import numpy as np
+from fenics import FunctionSpace, interpolate, Expression
+
+from eit_lib import EITGeometry, EITForwardSolver
+
+
+def test_reciprocity_holds_for_inhomogeneous_sigma():
+    geom = EITGeometry(nx=16, ny=16)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    V = FunctionSpace(geom.mesh, "Lagrange", 1)
+    sigma_expr = Expression(
+        "1.0 + 0.5 * exp(-4.0*(pow(x[0]-0.2, 2) + pow(x[1]-0.1, 2)))",
+        degree=2,
+    )
+    sigma = interpolate(sigma_expr, V)
+    F, _ = solver.compute_ntd_matrix(sigma)
+    assert np.allclose(F, F.T, atol=1e-6)
+
+--------------------------------------------------------------------------------
+CONTENIDO DE: tests\test_sensitivity.py
+--------------------------------------------------------------------------------
+"""
+Verificación del jacobiano mediante diferencias finitas centrales.
+
+Compara A_adjunta (producto de gradientes) contra A_FD (perturbación del
+forward). Si el signo global del jacobiano se invierte, la prueba debe fallar.
+"""
+
+import numpy as np
+import pytest
+from fenics import FunctionSpace, interpolate, Expression
+
+from eit_lib import (
+    EITGeometry, EITForwardSolver, EITSensitivity,
+    extract_measurement_vector, reconstruct_quadrants,
+)
+from eit_lib.constants import PAIRS_INDEP
+
+PAIRS = PAIRS_INDEP  # alias local
+
+
+def _make_forward_and_jac(nx=16, inhomogeneous=False):
+    geom = EITGeometry(nx=nx, ny=nx)
+    solver = EITForwardSolver(geom, current_intensity=1.0)
+    sens = EITSensitivity(geom, current_intensity=1.0)
+
+    if inhomogeneous:
+        # sigma heterogénea por cuadrante (valores elegidos, no bibliográficos)
+        sigma_base = np.array([1.6, 0.8, 1.2, 0.9])
+    else:
+        sigma_base = np.ones(4)
+
+    def forward(sigma_vec):
+        sf = reconstruct_quadrants(geom.mesh, geom.subdomains, sigma_vec)
+        F, pots = solver.compute_ntd_matrix(sf)
+        b = extract_measurement_vector(F, PAIRS, symmetrize=True)
+        return b, pots
+
+    def jac(pots):
+        return sens.build_jacobian(pots, num_params=4)
+
+    return forward, jac, sigma_base
+
+
+def _fd_jacobian(forward, sigma_base, eps=1e-5):
+    """Jacobiano por diferencias finitas centrales."""
+    m = len(sigma_base)
+    b0, _ = forward(sigma_base)
+    A_fd = np.zeros((len(b0), m))
+    for j in range(m):
+        sp = sigma_base.copy(); sp[j] += eps
+        sm = sigma_base.copy(); sm[j] -= eps
+        bp, _ = forward(sp)
+        bm, _ = forward(sm)
+        A_fd[:, j] = (bp - bm) / (2.0 * eps)
+    return A_fd
+
+
+@pytest.mark.parametrize("inhomogeneous", [False, True])
+def test_jacobian_fd_matches_adjoint(inhomogeneous):
+    forward, jac, sigma_base = _make_forward_and_jac(nx=16, inhomogeneous=inhomogeneous)
+    b0, pots0 = forward(sigma_base)
+    A_adj = jac(pots0)
+    A_fd = _fd_jacobian(forward, sigma_base, eps=1e-5)
+
+    rel_err = np.linalg.norm(A_adj - A_fd, ord="fro") / np.linalg.norm(A_fd, ord="fro")
+    print(f"\n[FD] inhomogeneous={inhomogeneous}  rel_err={rel_err:.3e}")
+
+    # Tolerancia: O(eps^2) + error de discretización de la extracción de voltajes.
+    # eps=1e-5 -> error de truncamiento ~1e-10; dominan errores de redondeo
+    # y el promedio en electrodos. 1e-3 es holgado pero detecta signos invertidos
+    # (que producen rel_err ~ 2).
+    assert rel_err < 1e-3, f"Jacobiano FD no coincide: rel_err={rel_err:.3e}"
+
+
+def test_jacobian_detects_global_sign_flip():
+    forward, jac, sigma_base = _make_forward_and_jac(nx=16, inhomogeneous=True)
+    _, pots0 = forward(sigma_base)
+    A_adj = jac(pots0)
+    A_fd = _fd_jacobian(forward, sigma_base, eps=1e-5)
+
+    rel_err_ok = np.linalg.norm(A_adj - A_fd) / np.linalg.norm(A_fd)
+    rel_err_flip = np.linalg.norm(-A_adj - A_fd) / np.linalg.norm(A_fd)
+    assert rel_err_ok < 1e-3
+    assert rel_err_flip > 1.0, "La prueba no detecta inversión global de signo"
+
+        [CARPETA] __pycache__/ (Ruta: tests\__pycache__)
+            └── [Archivo] __init__.cpython-312.pyc
+            └── [Archivo] conftest.cpython-312-pytest-9.2.0.pyc
+            └── [Archivo] test_ex1_iterative.cpython-312-pytest-9.2.0.pyc
+            └── [Archivo] test_ex1_iterative.cpython-312.pyc
+            └── [Archivo] test_forward.cpython-312-pytest-9.2.0.pyc
+            └── [Archivo] test_geometry.cpython-312-pytest-9.2.0.pyc
+            └── [Archivo] test_inversion.cpython-312-pytest-9.2.0.pyc
+            └── [Archivo] test_reciprocity.cpython-312-pytest-9.2.0.pyc
+            └── [Archivo] test_sensitivity.cpython-312-pytest-9.2.0.pyc
+
